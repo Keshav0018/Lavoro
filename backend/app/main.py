@@ -1,10 +1,11 @@
 from fastapi import FastAPI
+from app.core.database import engine, Base
+from app.models.recruiter_model import Recruiter
+from app.api import recruiter_api
 
-app = FastAPI(
-    title="Hiring Platform API",
-    version="1.0.0"
-)
+app = FastAPI()
 
-@app.get("/")
-def health():
-    return {"status": "ok"}
+# Create database tables
+Base.metadata.create_all(bind=engine)
+
+app.include_router(recruiter_api.router)
