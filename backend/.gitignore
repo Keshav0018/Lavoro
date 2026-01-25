@@ -1,0 +1,29 @@
+# Virtual environment
+venv/
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# OS files
+.DS_Store
+
+# Uploads
+uploads/
+
+# Logs
+*.log
+
+# VS Code
+.vscode/
+
+# Alembic
+alembic/versions/*.py
+
+# pytest
+.pytest_cache/
+
+# SQLite (if ever used)
+*.db
