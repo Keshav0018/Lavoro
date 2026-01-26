@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.deps import get_db
 from app.models.recruiter_model import Recruiter
+from app.models.candidate_model import Candidate
 
 # -------------------------------------------------
 # OAuth2 scheme (Swagger + Bearer token support)
@@ -64,6 +65,7 @@ def get_current_user(
 
         user_id = payload.get("sub")
         role = payload.get("role")
+        print("Role in auth.py:", role)
 
         if not user_id or not role:
             raise HTTPException(
@@ -82,6 +84,8 @@ def get_current_user(
     # ---------------- Role-based loading ----------------
     if role == "recruiter":
         user = db.query(Recruiter).filter(Recruiter.id == user_id).first()
+    elif role == "candidate":
+         user = db.query(Candidate).filter(Candidate.id == user_id).first()    
     else:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

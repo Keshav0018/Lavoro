@@ -1,19 +1,62 @@
 from fastapi import FastAPI
-from app.core.database import engine, Base
+
+from app.core.database import  Base,engine
+
+# Models (important: ensure tables are registered)
 from app.models.recruiter_model import Recruiter
-from app.api import recruiter_api
+from app.models.candidate_model import Candidate
+from app.models.job_model import Job
+from app.models.resume_model import Resume
+
+# Routers
 from app.api import auth_api
+from app.api import recruiter_api
+from app.api import candidate_api
 from app.api import jobs_api
+from app.api.github_oauth import router as github_oauth_router
+from app.api.github_repos import router as github_repos_router
+from app.api.project_repo_api import router as project_repo_router
 
-app = FastAPI()
 
-# Create database tables
+# -------------------------------------------------
+# App
+# -------------------------------------------------
+app = FastAPI(title="CoCode Recruitment API")
+
+
+# -------------------------------------------------
+# DB
+# -------------------------------------------------
 Base.metadata.create_all(bind=engine)
 
-@app.get("/")
-def read_root():
-    return {"message": "Welcome to the Recruitment API"}
 
-app.include_router(recruiter_api.router)
+# -------------------------------------------------
+# Health
+# -------------------------------------------------
+@app.get("/")
+def root():
+    return {"message": "CoCode API running"}
+
+
+# -------------------------------------------------
+# Core APIs
+# -------------------------------------------------
 app.include_router(auth_api.router)
+app.include_router(recruiter_api.router)
+app.include_router(candidate_api.router)
 app.include_router(jobs_api.router)
+
+
+# -------------------------------------------------
+# GitHub OAuth + Repo APIs
+# -------------------------------------------------
+app.include_router(github_oauth_router)
+app.include_router(github_repos_router)
+
+
+# -------------------------------------------------
+# Project ↔ Repo Mapping
+# -------------------------------------------------
+app.include_router(project_repo_router)
+
+
