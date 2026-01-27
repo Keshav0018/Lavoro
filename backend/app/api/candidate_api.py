@@ -174,6 +174,9 @@ def apply_to_job(
     print(parsed["resume_structured"])
     print(parsed["resume_summary"])
     
+    print("Projects in resume structured:")
+    print(parsed["resume_structured"].get("projects"))
+    
     
 
     github_url = (

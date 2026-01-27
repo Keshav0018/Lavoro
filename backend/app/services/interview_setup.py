@@ -74,7 +74,7 @@ Your task:
 Rules (STRICT):
 - Return ONLY valid JSON
 - JSON keys must be:
-  - interview_domains
+  - domains
   - core_skills
   - optional_skills
 - Each value must be an array of strings

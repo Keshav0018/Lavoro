@@ -178,7 +178,7 @@ def generate_ai_setup(
     )
 
     return {
-        "interview_domains": setup["interview_domains"],
+        "domains": setup["domains"],
         "core_skills": setup["core_skills"],
         "optional_skills": setup["optional_skills"],
         "generated_by": "groq",

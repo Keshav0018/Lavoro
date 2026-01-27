@@ -1,15 +1,34 @@
 _TEMP_TOKENS = {}
 
 
-def store_temp_token(user_id: str, token: str):
-    print("🔐 Storing token for user_id:", user_id)
-    _TEMP_TOKENS[user_id] = token
+
+from app.models.github_oauth_token import GithubOAuthToken
 
 
-def get_temp_token(user_id: str):
-    print("🔍 Fetching token for user_id:", user_id)
-    print("📦 Current token store:", _TEMP_TOKENS)
-    return _TEMP_TOKENS.get(user_id)
+def store_github_token(db, user_id: int, token: str):
+    
+    
+    existing = db.query(GithubOAuthToken).filter_by(user_id=user_id).first()
+    
+    print("Storing GitHub token for user_id:", user_id)
+ 
+    if existing:
+        existing.access_token = token
+    else:
+        db.add(GithubOAuthToken(
+            user_id=user_id,
+            access_token=token,
+        ))
+
+    db.commit()
+
+def get_github_token(db, user_id: int) -> str | None:
+    
+    
+    record = db.query(GithubOAuthToken).filter_by(user_id=user_id).first()
+    
+    print("Retrieving GitHub token for user_id:", user_id)
+    return record.access_token if record else None
 
 
 def delete_temp_token(user_id: str):
