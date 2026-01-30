@@ -1,6 +1,7 @@
 from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, TIMESTAMP, Float, JSON
 from sqlalchemy.sql import func
 from app.core.database import Base
+from sqlalchemy import Enum, DateTime
 
 
 class ResumeProjectRepoMap(Base):
@@ -52,6 +53,13 @@ class ResumeProjectRepoMap(Base):
     
     total_files = Column(Integer, nullable=True)   # ✅ NEW
     total_dirs = Column(Integer, nullable=True)    # ✅ NEW
+    
+    # Analysis lifecycle
+    analysis_status = Column(
+        Enum("pending", "completed", "failed", name="analysis_status"),
+        default="pending"
+    )
+    analyzed_at = Column(DateTime)
     
     # ═══════════════════════════════════════════════════════════════════
     # CODE CHURN ANALYSIS (NEW)

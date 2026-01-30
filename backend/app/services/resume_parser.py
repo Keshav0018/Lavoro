@@ -167,7 +167,13 @@ Rules:
   - Extract project descriptions from the resume if available
   - If no description is found, use empty string for description
   - Include ALL projects mentioned in the resume
-- organizations = companies, clubs, or institutions (list of strings)
+- organizations = list of objects with "name", "role", and "description" fields
+  Example: [{{"name": "Company/Club Name", "role": "Job Title or Position", "description": "Brief description of what they did there"}}]
+  - Include companies, internships, clubs, institutions, volunteer work
+  - Extract the role/title held at each organization
+  - Extract description of responsibilities, achievements, or work done
+  - If no description is found, use empty string for description
+  - Include ALL organizations mentioned in the resume
 - experience_level = infer from years of experience, job titles, or project complexity
 - github_url = extract GitHub profile URL if present, otherwise null
 - Use empty arrays if not found
