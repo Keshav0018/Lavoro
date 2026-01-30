@@ -54,12 +54,25 @@ def safe_json_load(text: str) -> Optional[Dict[str, Any]]:
     if not text:
         return None
 
-    # Remove ```json ``` or ``` wrappers if model adds them
-    cleaned = re.sub(r"```(json)?|```", "", text).strip()
+    # Remove everything before the first { and after the last }
+    # This handles cases like "**OUTPUT**\n```json\n{...}\n```"
+    text = text.strip()
+    
+    # Try to find JSON object boundaries
+    start_idx = text.find('{')
+    end_idx = text.rfind('}')
+    
+    if start_idx != -1 and end_idx != -1 and start_idx < end_idx:
+        cleaned = text[start_idx:end_idx + 1]
+    else:
+        # Fallback: remove code fences
+        cleaned = re.sub(r'```(?:json)?\s*|\s*```', '', text).strip()
 
     try:
         return json.loads(cleaned)
-    except Exception:
+    except Exception as e:
+        print(f"❌ JSON parse error: {e}")
+        print(f"Attempted to parse: {cleaned[:200]}...")
         return None
 
 
@@ -149,12 +162,18 @@ Return JSON with this EXACT structure:
 
 Rules:
 - skills = list of strings (languages, tools, frameworks mixed)
-- projects = list of project names or brief descriptions
-- organizations = companies, clubs, or institutions
+- projects = list of objects with "name" and "description" fields
+  Example: [{{"name": "Project Name", "description": "Brief description of what the project does"}}]
+  - Extract project descriptions from the resume if available
+  - If no description is found, use empty string for description
+  - Include ALL projects mentioned in the resume
+- organizations = companies, clubs, or institutions (list of strings)
+- experience_level = infer from years of experience, job titles, or project complexity
+- github_url = extract GitHub profile URL if present, otherwise null
 - Use empty arrays if not found
 - Use null if GitHub not found
-- Do NOT add fields
-- Return ONLY raw JSON
+- Do NOT add extra fields
+- Return ONLY raw JSON, no markdown, no code fences
 """
 
         response = call_llm(

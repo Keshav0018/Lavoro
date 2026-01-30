@@ -7,16 +7,22 @@ System message is optional and passed explicitly.
 from typing import Optional
 from langchain_groq import ChatGroq
 from langchain_core.messages import SystemMessage, HumanMessage
-from app.core.config import settings
+from dotenv import load_dotenv
+import os
+
+
+
+load_dotenv()
+
 
 # -------------------------------------------------
 # Initialize Groq LLM
 # -------------------------------------------------
 llm = ChatGroq(
-    api_key=settings.GROQ_API_KEY,
-    model="llama-3.1-8b-instant",  # ✅ FIXED MODEL
+    api_key=os.getenv("GROQ_API_KEY"),
+    model="openai/gpt-oss-120b",
     temperature=0.3,
-    max_tokens=700,
+    max_tokens=2000,  # Increased for complex JSON responses
 )
 
 

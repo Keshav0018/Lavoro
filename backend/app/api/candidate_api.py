@@ -204,6 +204,8 @@ def apply_to_job(
         github_url=github_url,
     )
 
+    print(resume_record.resume_structured)
+
     db.add(resume_record)
     db.flush()  # get resume_record.id
 

@@ -1,6 +1,6 @@
 import requests
 from datetime import datetime
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 GITHUB_API = "https://api.github.com"
 
@@ -50,6 +50,99 @@ def fetch_limited_tree(token: str, full_name: str, path: str = "", depth: int = 
         return collected
     except Exception as e:
         return []
+
+
+def analyze_code_churn(token: str, full_name: str) -> Dict:
+    """
+    Analyze recent code churn for a GitHub repository to estimate project size.
+    
+    Rules:
+    - Use the most recent N commits, where N = min(30, total_commits_in_repo)
+    - For each commit, sum additions + deletions
+    - Convert total_churn into size bucket
+    
+    Returns:
+    - churn_window: e.g. "last_12_commits"
+    - total_churn: sum of all additions + deletions
+    - core_size_bucket: tiny | small | medium | large
+    """
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+    }
+    
+    try:
+        # Get last 30 commit SHAs (or fewer if repo has less)
+        commits_res = requests.get(
+            f"{GITHUB_API}/repos/{full_name}/commits",
+            headers=headers,
+            params={"per_page": 30},
+            timeout=10,
+        )
+        
+        if commits_res.status_code != 200:
+            return get_empty_churn()
+        
+        commits = commits_res.json()
+        
+        if not commits:
+            return get_empty_churn()
+        
+        # N = min(30, total_commits_in_repo)
+        num_commits = len(commits)
+        total_churn = 0
+        
+        for commit in commits:
+            sha = commit.get("sha")
+            if not sha:
+                continue
+            
+            # Fetch individual commit for stats
+            commit_res = requests.get(
+                f"{GITHUB_API}/repos/{full_name}/commits/{sha}",
+                headers=headers,
+                timeout=10,
+            )
+            
+            if commit_res.status_code != 200:
+                continue
+            
+            commit_data = commit_res.json()
+            stats = commit_data.get("stats", {})
+            
+            additions = stats.get("additions", 0)
+            deletions = stats.get("deletions", 0)
+            
+            total_churn += additions + deletions
+        
+        # Determine size bucket
+        if total_churn < 300:
+            core_size_bucket = "tiny"
+        elif total_churn < 2000:
+            core_size_bucket = "small"
+        elif total_churn < 10000:
+            core_size_bucket = "medium"
+        else:
+            core_size_bucket = "large"
+        
+        return {
+            "churn_window": f"last_{num_commits}_commits",
+            "total_churn": total_churn,
+            "core_size_bucket": core_size_bucket
+        }
+        
+    except Exception as e:
+        print(f"Error analyzing churn: {e}")
+        return get_empty_churn()
+
+
+def get_empty_churn() -> Dict:
+    """Return empty churn data structure."""
+    return {
+        "churn_window": "last_0_commits",
+        "total_churn": 0,
+        "core_size_bucket": "tiny"
+    }
 
 
 def analyze_structure(token: str, full_name: str, max_depth: int = 3) -> Dict:
@@ -315,7 +408,10 @@ def analyze_repo(token: str, full_name: str):
     # 6️⃣ File structure analysis
     structure = analyze_structure(token, full_name, max_depth=3)
 
-    # 7️⃣ Return complete data
+    # 7️⃣ Code churn analysis (NEW)
+    churn = analyze_code_churn(token, full_name)
+
+    # 8️⃣ Return complete data
     return {
         "name": repo["name"],
         "html_url": repo["html_url"],
@@ -336,6 +432,7 @@ def analyze_repo(token: str, full_name: str):
         "weekend_commit_ratio": weekend_commit_ratio,
 
         "structure": structure,
+        "churn": churn,  # ✅ NEW: Code churn data
 
         "has_readme": structure.get("has_readme", False),
         "has_ci": structure.get("has_ci", False),
