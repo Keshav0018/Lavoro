@@ -17,6 +17,7 @@ from app.schemas.candidate_schema import CandidateSignup
 from app.models.resume_model import Resume
 from app.models.job_application_model import JobApplication
 from app.models.job_model import Job
+from app.models.recruiter_model import Recruiter
 import os
 from app.services.resume_parser import process_resume
 import json
@@ -92,9 +93,20 @@ def get_open_jobs(
             detail="Only candidates can view jobs",
         )
 
+    candidate = current["user"]
+    
+    # Get job IDs that candidate has already applied to
+    applied_job_ids = (
+        db.query(JobApplication.job_id)
+        .filter(JobApplication.candidate_id == candidate.id)
+        .subquery()
+    )
+
+    # Get open jobs that candidate hasn't applied to
     jobs = (
         db.query(Job)
         .filter(Job.status == "open")
+        .filter(Job.id.notin_(applied_job_ids))
         .order_by(Job.created_at.desc())
         .all()
     )
@@ -142,7 +154,7 @@ def apply_to_job(
     )
 
     if exists:
-        raise HTTPException(status_code=400, detail="Already applied")
+        raise HTTPException(status_code=400, detail="You have already applied to this job")
 
     # --------------------------------------------------
     # 4️⃣ Validate resume file type
@@ -170,22 +182,18 @@ def apply_to_job(
     # 6️⃣ Parse resume (text + summary + structured)
     # --------------------------------------------------
     parsed = process_resume(file_path)
+    
+    # Safely get structured data (may be None if parsing failed)
+    resume_structured = parsed.get("resume_structured") or {}
+    
+    print("Resume structured:", resume_structured)
+    print("Resume summary:", parsed.get("resume_summary"))
+    print("Projects in resume structured:", resume_structured.get("projects"))
 
-    print(parsed["resume_structured"])
-    print(parsed["resume_summary"])
-    
-    print("Projects in resume structured:")
-    print(parsed["resume_structured"].get("projects"))
-    
-    
-
+    # Get GitHub URL from form or from parsed resume
     github_url = (
         github_url
-        or (
-            parsed["resume_structured"].get("github_url")
-            if parsed["resume_structured"]
-            else None
-         )
+        or resume_structured.get("github_url")
     )
 
     github_url = normalize_github_url(github_url)
@@ -198,13 +206,11 @@ def apply_to_job(
         candidate_id=candidate.id,
         job_id=job_id,
         resume_url=file_path,
-        resume_text=parsed["resume_text"],
-        resume_summary=parsed["resume_summary"],
-        resume_structured=parsed["resume_structured"],
+        resume_text=parsed.get("resume_text"),
+        resume_summary=parsed.get("resume_summary"),
+        resume_structured=resume_structured if resume_structured else None,
         github_url=github_url,
     )
-
-    print(resume_record.resume_structured)
 
     db.add(resume_record)
     db.flush()  # get resume_record.id
@@ -217,14 +223,79 @@ def apply_to_job(
         candidate_id=candidate.id,
         resume_id=resume_record.id,
         status="applied",
+        
     )
 
     db.add(application)
     db.commit()
     db.refresh(application)
+    
 
     return {
         "message": "Application submitted successfully",
         "application_id": application.id,
         "resume_id": resume_record.id,
+        "github_url": github_url,
+        "candidate_id": candidate.id,
     }
+
+
+# =====================================================
+# 3️⃣ GET MY APPLICATIONS (CANDIDATE VIEW)
+# =====================================================
+@router.get("/my-applications")
+def get_my_applications(
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user),
+):
+    """Get all job applications for the current candidate with job details."""
+    
+    if current["role"] != "candidate":
+        raise HTTPException(
+            status_code=403,
+            detail="Only candidates can view their applications",
+        )
+
+    candidate = current["user"]
+    
+    # Get all applications for this candidate with job and recruiter details
+    applications = (
+        db.query(JobApplication, Job, Recruiter)
+        .join(Job, JobApplication.job_id == Job.id)
+        .join(Recruiter, Job.recruiter_id == Recruiter.id)
+        .filter(JobApplication.candidate_id == candidate.id)
+        .order_by(JobApplication.created_at.desc())
+        .all()
+    )
+
+    result = []
+    for application, job, recruiter in applications:
+        result.append({
+            "application_id": application.id,
+            "status": application.status,
+            "applied_at": application.created_at.isoformat() if application.created_at else None,
+            "resume_id": application.resume_id,
+            "company_name": recruiter.company_name,
+            "job": {
+                "id": job.id,
+                "title": job.title,
+                "company_name": recruiter.company_name,
+                "role_level": job.role_level,
+                "experience_min": job.experience_min,
+                "experience_max": job.experience_max,
+                "difficulty": job.difficulty,
+                "status": job.status,
+                "description": job.description,
+                "core_skills": json.loads(job.core_skills) if job.core_skills else [],
+                "optional_skills": json.loads(job.optional_skills) if job.optional_skills else [],
+                "interview_domains": json.loads(job.interview_domains) if job.interview_domains else [],
+                "created_at": job.created_at.isoformat() if job.created_at else None,
+            }
+        })
+
+    return {
+        "total_applications": len(result),
+        "applications": result
+    }
+
+

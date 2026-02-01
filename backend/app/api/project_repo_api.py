@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+import requests
 
 from app.core.deps import get_db
 from app.core.auth import get_current_user
 from app.models.resume_project_repo_model import ResumeProjectRepoMap
+from app.models.resume_model import Resume
 from app.services.github_repo_analysis import analyze_repo
 from app.utils.temp_token_store import get_github_token
 from fastapi import BackgroundTasks
@@ -182,4 +184,157 @@ def delete_repo_mapping(
     db.commit()
 
     return {"message": "Mapping deleted successfully"}
+
+
+# =====================================================
+# GET PROJECTS FROM RESUME
+# =====================================================
+@router.get("/resume/{resume_id}/projects")
+def get_resume_projects(
+    resume_id: int,
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user)
+):
+    """Get projects extracted from resume structured data."""
+    resume = db.query(Resume).filter(Resume.id == resume_id).first()
+    
+    if not resume:
+        raise HTTPException(404, "Resume not found")
+    
+    # Check if current user owns this resume
+    if current["role"] == "candidate" and resume.candidate_id != current["user"].id:
+        raise HTTPException(403, "Not authorized to view this resume")
+    
+    # Get projects from resume_structured
+    structured = resume.resume_structured or {}
+    projects = structured.get("projects", [])
+    
+    # Get already mapped projects
+    mapped = db.query(ResumeProjectRepoMap).filter(
+        ResumeProjectRepoMap.resume_id == resume_id
+    ).all()
+    mapped_project_names = {m.project_name for m in mapped}
+    
+    return {
+        "resume_id": resume_id,
+        "projects": [
+            {
+                "name": p.get("name", "Unnamed Project"),
+                "description": p.get("description", ""),
+                "technologies": p.get("technologies", []),
+                "is_mapped": p.get("name", "") in mapped_project_names
+            }
+            for p in projects
+        ],
+        "total_projects": len(projects),
+        "mapped_count": len(mapped_project_names)
+    }
+
+
+# =====================================================
+# GET USER'S GITHUB REPOS
+# =====================================================
+@router.get("/github/repos")
+def get_github_repos(
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user)
+):
+    """Get user's GitHub repositories."""
+    user_id = current["user"].id
+    
+    token = get_github_token(db, user_id)
+    if not token:
+        raise HTTPException(401, "GitHub not connected. Please connect your GitHub account.")
+    
+    # Fetch repos from GitHub API
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github.v3+json"
+    }
+    
+    repos = []
+    page = 1
+    per_page = 100
+    
+    while True:
+        response = requests.get(
+            f"https://api.github.com/user/repos?page={page}&per_page={per_page}&sort=updated",
+            headers=headers,
+            timeout=15
+        )
+        
+        if response.status_code != 200:
+            raise HTTPException(400, "Failed to fetch GitHub repos")
+        
+        page_repos = response.json()
+        if not page_repos:
+            break
+            
+        repos.extend(page_repos)
+        
+        if len(page_repos) < per_page:
+            break
+        page += 1
+        
+        # Limit to 300 repos max
+        if len(repos) >= 300:
+            break
+    
+    return {
+        "total_repos": len(repos),
+        "repos": [
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "full_name": r["full_name"],
+                "description": r["description"],
+                "html_url": r["html_url"],
+                "language": r["language"],
+                "stargazers_count": r["stargazers_count"],
+                "forks_count": r["forks_count"],
+                "updated_at": r["updated_at"],
+                "private": r["private"]
+            }
+            for r in repos
+        ]
+    }
+
+
+# =====================================================
+# CHECK GITHUB CONNECTION STATUS
+# =====================================================
+@router.get("/github/status")
+def check_github_status(
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user)
+):
+    """Check if user has connected their GitHub account."""
+    user_id = current["user"].id
+    token = get_github_token(db, user_id)
+    
+    if not token:
+        return {"connected": False}
+    
+    # Verify token is still valid
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github.v3+json"
+    }
+    
+    response = requests.get(
+        "https://api.github.com/user",
+        headers=headers,
+        timeout=10
+    )
+    
+    if response.status_code == 200:
+        user_data = response.json()
+        return {
+            "connected": True,
+            "username": user_data.get("login"),
+            "avatar_url": user_data.get("avatar_url"),
+            "profile_url": user_data.get("html_url")
+        }
+    
+    return {"connected": False}
 

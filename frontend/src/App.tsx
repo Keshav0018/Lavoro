@@ -11,6 +11,11 @@ import Landing from "./pages/Landing";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import Apply from "./pages/candidate/Apply";
+import Me from "./pages/candidate/Me";
+import CandidateHome from "./pages/candidate/CandidateHome";
+import MapProjects from "./pages/candidate/MapProjects";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -21,14 +26,57 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
+          {/* Public Routes */}
+          <Route path="/" element={<Landing />} />
           <Route path="/landing" element={<Landing />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/jobs" element={<Jobs />} />
-          <Route path="/resume-shortlisting" element={<ResumeShortlisting />} />
-          <Route path="/ai-interview" element={<AIInterview />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+
+          {/* Recruiter Protected Routes */}
+          <Route path="/recruiter" element={
+            <ProtectedRoute allowedRoles={["recruiter"]}>
+              <Index />
+            </ProtectedRoute>
+          } />
+          <Route path="/jobs" element={
+            <ProtectedRoute allowedRoles={["recruiter"]}>
+              <Jobs />
+            </ProtectedRoute>
+          } />
+          <Route path="/resume-shortlisting" element={
+            <ProtectedRoute allowedRoles={["recruiter"]}>
+              <ResumeShortlisting />
+            </ProtectedRoute>
+          } />
+          <Route path="/ai-interview" element={
+            <ProtectedRoute allowedRoles={["recruiter"]}>
+              <AIInterview />
+            </ProtectedRoute>
+          } />
+
+          {/* Candidate Protected Routes */}
+          <Route path="/candidate" element={
+            <ProtectedRoute allowedRoles={["candidate"]}>
+              <CandidateHome />
+            </ProtectedRoute>
+          } />
+          <Route path="/apply/:jobId" element={
+            <ProtectedRoute allowedRoles={["candidate"]}>
+              <Apply />
+            </ProtectedRoute>
+          } />
+          <Route path="/me" element={
+            <ProtectedRoute allowedRoles={["candidate"]}>
+              <Me />
+            </ProtectedRoute>
+          } />
+          <Route path="/candidate/map-projects" element={
+            <ProtectedRoute allowedRoles={["candidate"]}>
+              <MapProjects />
+            </ProtectedRoute>
+          } />
+
+          {/* Catch-all */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

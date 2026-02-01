@@ -23,12 +23,14 @@ logger = logging.getLogger(__name__)
 # PROMPTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-HARD_FILTER_PROMPT = """You are a STRICT resume screener. Your job is to determine if a candidate meets MINIMUM requirements.
+HARD_FILTER_PROMPT = """You are a resume screener. Your job is to determine if a candidate meets MINIMUM requirements.
 
 RULES:
-- Be conservative. When in doubt, FAIL the candidate.
-- Only mark skills as matched if there is CLEAR evidence.
-- Look for skills in: resume skills list, project descriptions, experience sections.
+- Be REASONABLE, not overly strict. Most skills can be inferred from related work.
+- If a skill is listed in the resume's skills section, count it as evidence (candidates don't list skills they don't have).
+- If a project description implies a skill (e.g., "built responsive website" implies responsive UI), count it.
+- For process skills (Git, debugging, testing), if the candidate has coding projects, assume basic proficiency.
+- Only mark as "missing" if there's truly NO indication of the skill.
 
 OUTPUT FORMAT (JSON only, no markdown):
 {
@@ -42,8 +44,9 @@ OUTPUT FORMAT (JSON only, no markdown):
 }
 
 PASSING CRITERIA:
-- Candidate must show evidence of at least 50% of core skills.
-- If fewer than 50% matched, set passed=false.
+- Candidate must show evidence of at least 40% of core skills to pass.
+- A skill listed in the skills section IS valid evidence.
+- Be generous - the goal is to not miss good candidates, not to be overly strict.
 """
 
 PROJECT_INTERPRETER_PROMPT = """You are a smart technical recruiter analyzing candidate projects to identify their tech stack.
@@ -84,6 +87,43 @@ OUTPUT (JSON only):
   ],
   "overall_confidence": 0.0-1.0
 }
+"""
+
+AI_REVIEWER_PROMPT = """You are an expert technical recruiter providing a comprehensive candidate review.
+
+Based on all the pipeline data, provide a thoughtful human-readable analysis.
+
+OUTPUT FORMAT (JSON only, no markdown):
+{
+  "overall_assessment": "2-3 sentence summary of the candidate's fit for this role",
+  "strengths": [
+    {
+      "point": "Brief strength title",
+      "detail": "1-2 sentence explanation with evidence"
+    }
+  ],
+  "weaknesses": [
+    {
+      "point": "Brief weakness title", 
+      "detail": "1-2 sentence explanation with evidence"
+    }
+  ],
+  "notable_observations": [
+    "Any interesting patterns or insights about the candidate"
+  ],
+  "recommendation": "ai_interview" | "manual_review" | "reject",
+  "recommendation_reasoning": "2-3 sentences explaining why you recommend this decision",
+  "interview_focus_areas": ["Topics to explore if candidate proceeds to interview"],
+  "red_flags": ["Any concerning patterns to be aware of"],
+  "green_flags": ["Particularly positive signals"]
+}
+
+GUIDELINES:
+- Be specific and cite evidence from the data
+- Mention actual project names and skills
+- Be balanced - every candidate has both strengths and weaknesses
+- For interview focus areas, suggest specific technical topics to probe
+- Keep each point concise but informative
 """
 
 SKILL_CLASSIFIER_PROMPT = """You are a SKILL EVIDENCE CLASSIFIER. Your job is to find WHERE each skill appears and explain WHY.
@@ -1172,6 +1212,203 @@ def make_final_decision(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
+# NODE 6: AI REVIEWER (LLM - Comprehensive Analysis)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def run_ai_reviewer(
+    job: Dict,
+    resume: Dict,
+    hard_filter_result: Dict,
+    project_result: Dict,
+    github_result: Dict,
+    classifier_result: Dict,
+    scorer_result: Dict,
+    decision_result: Dict
+) -> Dict:
+    """
+    Node 6: AI Reviewer
+    Purpose: Generate human-readable strengths, weaknesses, and comprehensive review
+    Uses LLM to reason about all pipeline data
+    """
+    
+    resume_structured = resume.get("resume_structured", {}) or {}
+    interpreted_projects = project_result.get("interpreted_projects", [])
+    classified_skills = classifier_result.get("classified_skills", [])
+    scored_skills = scorer_result.get("scored_skills", [])
+    github_analysis = github_result.get("project_github_analysis", [])
+    
+    # Build context for LLM
+    user_prompt = f"""
+CANDIDATE REVIEW REQUEST
+
+═══════════════════════════════════════════════════════════════════
+JOB REQUIREMENTS
+═══════════════════════════════════════════════════════════════════
+Title: {job.get("title", "Unknown")}
+Role Level: {job.get("role_level", "entry")}
+Core Skills Required: {json.dumps(job.get("core_skills", []))}
+Optional Skills: {json.dumps(job.get("optional_skills", []))}
+
+═══════════════════════════════════════════════════════════════════
+CANDIDATE PROFILE
+═══════════════════════════════════════════════════════════════════
+Name: {resume_structured.get("name", "Unknown")}
+Listed Skills: {json.dumps(resume_structured.get("skills", []))}
+Summary: {resume.get("resume_summary", "No summary")}
+
+═══════════════════════════════════════════════════════════════════
+HARD FILTER RESULTS
+═══════════════════════════════════════════════════════════════════
+Passed: {hard_filter_result.get("passed", False)}
+Matched Core Skills: {json.dumps(hard_filter_result.get("matched_core_skills", []))}
+Missing Skills: {json.dumps(hard_filter_result.get("missing_signals", []))}
+Confidence: {hard_filter_result.get("confidence", 0)}
+
+═══════════════════════════════════════════════════════════════════
+PROJECTS ANALYSIS
+═══════════════════════════════════════════════════════════════════
+{json.dumps(interpreted_projects, indent=2)}
+
+═══════════════════════════════════════════════════════════════════
+GITHUB ANALYSIS
+═══════════════════════════════════════════════════════════════════
+GitHub Available: {github_result.get("github_available", False)}
+Overall GitHub Score: {github_result.get("overall_github_score", 0)}
+Repos Matched: {github_result.get("repos_matched", 0)}
+GitHub Verdict: {github_result.get("summary", {}).get("verdict", "unknown")}
+Authentic Projects: {github_result.get("summary", {}).get("authentic_count", 0)}
+Tutorial Projects: {github_result.get("summary", {}).get("tutorial_count", 0)}
+
+Project Details:
+{json.dumps(github_analysis[:5], indent=2)}
+
+═══════════════════════════════════════════════════════════════════
+SKILL SCORES
+═══════════════════════════════════════════════════════════════════
+Core Skills Found: {scorer_result.get("core_skills_found", 0)} / {scorer_result.get("total_core_skills_required", 0)}
+Core Skills Missing: {json.dumps(scorer_result.get("core_skills_missing", []))}
+Avg Core Skill Score: {scorer_result.get("avg_core_skill_score", 0)}
+GitHub Effective Score: {scorer_result.get("github_effective_score", 0)}
+Final Score: {scorer_result.get("final_eligibility_score", 0)}
+
+Top Scored Skills:
+{json.dumps([s for s in scored_skills if s.get("adjusted_score", 0) >= 0.5][:8], indent=2)}
+
+═══════════════════════════════════════════════════════════════════
+CURRENT DECISION
+═══════════════════════════════════════════════════════════════════
+Decision: {decision_result.get("decision", "unknown")}
+Reason: {decision_result.get("decision_reason", "")}
+Final Score: {decision_result.get("final_score", 0)}
+
+Based on ALL this data, provide your comprehensive review.
+Be specific - mention actual project names, skill names, and scores.
+"""
+
+    response = call_llm_safe(AI_REVIEWER_PROMPT, user_prompt)
+    
+    print("🤖 AI Reviewer Response:", response[:500] if response else "No response")
+    
+    if not response:
+        return generate_fallback_review(
+            hard_filter_result, github_result, scorer_result, decision_result
+        )
+    
+    result = safe_json_parse(response)
+    
+    if not result:
+        return generate_fallback_review(
+            hard_filter_result, github_result, scorer_result, decision_result
+        )
+    
+    # Validate and sanitize the response
+    return {
+        "overall_assessment": result.get("overall_assessment", "Review could not be generated."),
+        "strengths": result.get("strengths", [])[:6],
+        "weaknesses": result.get("weaknesses", [])[:6],
+        "notable_observations": result.get("notable_observations", [])[:5],
+        "recommendation": result.get("recommendation", decision_result.get("decision", "manual_review")),
+        "recommendation_reasoning": result.get("recommendation_reasoning", ""),
+        "interview_focus_areas": result.get("interview_focus_areas", [])[:5],
+        "red_flags": result.get("red_flags", [])[:5],
+        "green_flags": result.get("green_flags", [])[:5],
+        "review_generated": True
+    }
+
+
+def generate_fallback_review(
+    hard_filter_result: Dict,
+    github_result: Dict,
+    scorer_result: Dict,
+    decision_result: Dict
+) -> Dict:
+    """Generate a basic review when LLM fails."""
+    
+    strengths = []
+    weaknesses = []
+    
+    # Analyze hard filter
+    matched_skills = hard_filter_result.get("matched_core_skills", [])
+    missing_skills = hard_filter_result.get("missing_signals", [])
+    
+    if len(matched_skills) >= 3:
+        strengths.append({
+            "point": "Strong core skill match",
+            "detail": f"Candidate demonstrates {len(matched_skills)} core skills: {', '.join(matched_skills[:4])}"
+        })
+    
+    if missing_skills:
+        weaknesses.append({
+            "point": "Missing required skills",
+            "detail": f"Could not find evidence of: {', '.join(missing_skills[:3])}"
+        })
+    
+    # Analyze GitHub
+    github_verdict = github_result.get("summary", {}).get("verdict", "unknown")
+    github_score = github_result.get("overall_github_score", 0)
+    
+    if github_verdict == "mostly_authentic":
+        strengths.append({
+            "point": "Authentic GitHub projects",
+            "detail": f"GitHub analysis shows real development work with {github_score:.0%} professionalism score"
+        })
+    elif github_verdict == "mostly_tutorials":
+        weaknesses.append({
+            "point": "Tutorial-based projects",
+            "detail": "Most GitHub projects appear to be tutorials or coursework rather than original work"
+        })
+    
+    # Analyze scores
+    final_score = scorer_result.get("final_eligibility_score", 0)
+    if final_score >= 0.6:
+        strengths.append({
+            "point": "High overall score",
+            "detail": f"Candidate achieved {final_score:.0%} eligibility score, indicating strong fit"
+        })
+    elif final_score < 0.35:
+        weaknesses.append({
+            "point": "Low eligibility score",
+            "detail": f"Overall score of {final_score:.0%} suggests significant gaps in requirements"
+        })
+    
+    decision = decision_result.get("decision", "manual_review")
+    
+    return {
+        "overall_assessment": f"Candidate evaluation complete with a final score of {final_score:.0%}. "
+                              f"{'Recommended for AI interview.' if decision == 'ai_interview' else 'Requires manual review.' if decision == 'manual_review' else 'Does not meet minimum requirements.'}",
+        "strengths": strengths if strengths else [{"point": "Limited data", "detail": "Insufficient data to identify clear strengths"}],
+        "weaknesses": weaknesses if weaknesses else [{"point": "No major concerns", "detail": "No significant weaknesses identified from available data"}],
+        "notable_observations": [],
+        "recommendation": decision,
+        "recommendation_reasoning": decision_result.get("decision_reason", "Based on pipeline scores"),
+        "interview_focus_areas": missing_skills[:3] if missing_skills else ["General technical discussion"],
+        "red_flags": [],
+        "green_flags": [],
+        "review_generated": False
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
 # MAIN ORCHESTRATOR
 # ═══════════════════════════════════════════════════════════════════════════════
 
@@ -1259,6 +1496,23 @@ def run_full_shortlist(job: Dict, resume: Dict) -> Dict:
         result["decision_reason"] = decision_result.get("decision_reason", "")
         result["final_score"] = decision_result.get("final_score", 0.0)
         result["pipeline_completed"] = True
+        
+        # ═══════════════════════════════════════════════════════════════════
+        # STAGE 6: AI Reviewer (LLM Analysis)
+        # ═══════════════════════════════════════════════════════════════════
+        logger.info("Running Stage 6: AI Reviewer")
+        ai_review_result = run_ai_reviewer(
+            job=parsed_job,
+            resume=resume,
+            hard_filter_result=hard_filter_result,
+            project_result=project_result,
+            github_result=github_result,
+            classifier_result=classifier_result,
+            scorer_result=scorer_result,
+            decision_result=decision_result
+        )
+        result["stages"]["ai_reviewer"] = ai_review_result
+        result["ai_review"] = ai_review_result  # Also at top level for easy access
         
         # Summary for quick view
         result["summary"] = {

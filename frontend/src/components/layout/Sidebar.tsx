@@ -11,7 +11,7 @@ import {
 import { Link, useLocation } from "react-router-dom";
 
 const navItems = [
-  { icon: Home, path: "/", label: "Dashboard" },
+  { icon: Home, path: "/recruiter", label: "Dashboard" },
   { icon: Briefcase, path: "/jobs", label: "Jobs" },
   { icon: Wrench, path: "/resume-shortlisting", label: "Resume Shortlisting" },
   { icon: FileText, path: "/ai-interview", label: "AI Interview" },

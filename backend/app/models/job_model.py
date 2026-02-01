@@ -25,6 +25,7 @@ class Job(Base):
     shortlist_after_days = Column(Integer)
 
     status = Column(String(20), default="open")
+    stage = Column(String(20), default="application")
     created_at = Column(TIMESTAMP, server_default=func.now())
     updated_at = Column(
         TIMESTAMP,

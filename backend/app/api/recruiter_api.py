@@ -39,3 +39,4 @@ def signup(data: RecruiterSignup, db: Session = Depends(get_db)):
         "token_type": "bearer",
         "role": "recruiter"
     }
+

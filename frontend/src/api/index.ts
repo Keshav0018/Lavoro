@@ -69,6 +69,89 @@ export const recruiterSignup = async (data: RecruiterSignupData): Promise<Signup
   return response.data;
 };
 
+// Candidate Signup
+export interface CandidateSignupData {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface CandidateSignupResponse {
+  message: string;
+  access_token: string;
+  token_type: string;
+}
+
+export const candidateSignup = async (data: CandidateSignupData): Promise<CandidateSignupResponse> => {
+  const response = await api.post<CandidateSignupResponse>('/candidates/signup', data);
+  
+  // Store token and role in localStorage
+  if (response.data.access_token) {
+    localStorage.setItem('token', response.data.access_token);
+    localStorage.setItem('role', 'candidate');
+  }
+  
+  return response.data;
+};
+
+// Login (Recruiter or Candidate)
+export interface LoginData {
+  username: string; // email
+  password: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  role: string;
+}
+
+export const login = async (data: LoginData): Promise<LoginResponse> => {
+  // OAuth2PasswordRequestForm expects form data, not JSON
+  const formData = new URLSearchParams();
+  formData.append('username', data.username);
+  formData.append('password', data.password);
+
+  const response = await api.post<LoginResponse>('/auth/login', formData, {
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+  });
+  
+  // Store token and role in localStorage
+  if (response.data.access_token) {
+    localStorage.setItem('token', response.data.access_token);
+    localStorage.setItem('role', response.data.role);
+  }
+  
+  return response.data;
+};
+
+// Candidate APIs
+export interface CandidateJob {
+  id: number;
+  title: string;
+  description: string;
+  role_level: string;
+  difficulty: string;
+  experience_min: number;
+  experience_max: number;
+  core_skills: string; // JSON string
+  optional_skills: string; // JSON string
+  interview_domains: string; // JSON string
+  status: string;
+  recruiter_id: number;
+  shortlist_top_n: number | null;
+  shortlist_after_days: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const getCandidateJobs = async (): Promise<CandidateJob[]> => {
+  const response = await api.get<CandidateJob[]>('/candidates/jobs');
+  return response.data;
+};
+
 // Job Management APIs
 export interface JobCreateData {
   title: string;
@@ -125,6 +208,7 @@ export interface JobListItem {
   experience_max?: number;
   difficulty?: string;
   status: string;
+  stage?: string;
   description?: string;
   domains: string[];
   core_skills: string[];
@@ -171,5 +255,377 @@ export const saveInterviewSetup = async (jobId: number, data: JobInterviewSetupD
 // 7. Finalize Job
 export const finalizeJob = async (jobId: number) => {
   const response = await api.post(`/jobs/${jobId}/finalize`);
+  return response.data;
+};
+
+// =====================================================
+// CANDIDATE APPLICATION APIs
+// =====================================================
+
+export interface ApplyJobResponse {
+  message: string;
+  application_id: number;
+  resume_id: number;
+  github_url: string | null;
+  candidate_id: number;
+}
+
+export const applyToJob = async (
+  jobId: number,
+  resume: File,
+  githubUrl?: string
+): Promise<ApplyJobResponse> => {
+  const formData = new FormData();
+  formData.append('job_id', jobId.toString());
+  formData.append('resume', resume);
+  if (githubUrl) {
+    formData.append('github_url', githubUrl);
+  }
+
+  const response = await api.post<ApplyJobResponse>('/candidates/apply', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
+};
+
+// Get GitHub OAuth URL
+export const getGitHubLoginUrl = (userId: number, resumeId?: number): string => {
+  const base = `http://127.0.0.1:8000/auth/github/login?user_id=${userId}`;
+  return resumeId ? `${base}&resume_id=${resumeId}` : base;
+};
+
+// =====================================================
+// PROJECT MAPPING APIs
+// =====================================================
+
+export interface ResumeProject {
+  name: string;
+  description: string;
+  technologies: string[];
+  is_mapped: boolean;
+}
+
+export interface ResumeProjectsResponse {
+  resume_id: number;
+  projects: ResumeProject[];
+  total_projects: number;
+  mapped_count: number;
+}
+
+export const getResumeProjects = async (resumeId: number): Promise<ResumeProjectsResponse> => {
+  const response = await api.get<ResumeProjectsResponse>(`/projects/resume/${resumeId}/projects`);
+  return response.data;
+};
+
+export interface GitHubRepo {
+  id: number;
+  name: string;
+  full_name: string;
+  description: string | null;
+  html_url: string;
+  language: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  updated_at: string;
+  private: boolean;
+}
+
+export interface GitHubReposResponse {
+  total_repos: number;
+  repos: GitHubRepo[];
+}
+
+export const getGitHubRepos = async (): Promise<GitHubReposResponse> => {
+  const response = await api.get<GitHubReposResponse>('/projects/github/repos');
+  return response.data;
+};
+
+export interface GitHubStatusResponse {
+  connected: boolean;
+  username?: string;
+  avatar_url?: string;
+  profile_url?: string;
+}
+
+export const checkGitHubStatus = async (): Promise<GitHubStatusResponse> => {
+  const response = await api.get<GitHubStatusResponse>('/projects/github/status');
+  return response.data;
+};
+
+export interface MapRepoResponse {
+  message: string;
+  mapping_id: number;
+  status: string;
+}
+
+export const mapProjectToRepo = async (
+  resumeId: number,
+  projectName: string,
+  repoFullName: string
+): Promise<MapRepoResponse> => {
+  const params = new URLSearchParams({
+    resume_id: resumeId.toString(),
+    project_name: projectName,
+    repo_full_name: repoFullName
+  });
+  const response = await api.post<MapRepoResponse>(`/projects/map-repo?${params.toString()}`);
+  return response.data;
+};
+
+// =====================================================
+// CANDIDATE MY APPLICATIONS APIs
+// =====================================================
+
+export interface MyApplicationJob {
+  id: number;
+  title: string;
+  role_level: string;
+  experience_min: number;
+  experience_max: number;
+  difficulty: string;
+  status: string;
+  description: string;
+  core_skills: string[];
+  optional_skills: string[];
+  interview_domains: string[];
+  created_at: string | null;
+}
+
+export interface MyApplication {
+  application_id: number;
+  status: string;
+  applied_at: string | null;
+  resume_id: number;
+  job: MyApplicationJob;
+  company_name: string;
+}
+
+export interface MyApplicationsResponse {
+  total_applications: number;
+  applications: MyApplication[];
+}
+
+export const getMyApplications = async (): Promise<MyApplicationsResponse> => {
+  const response = await api.get<MyApplicationsResponse>('/candidates/my-applications');
+  return response.data;
+};
+
+// ==================== SHORTLISTING ====================
+
+// Get jobs with stage "application" for shortlisting
+export const getJobsForShortlisting = async (): Promise<JobListItem[]> => {
+  const response = await api.get<JobListItem[]>('/jobs');
+  // Filter to only return jobs in application stage
+  return response.data.filter(job => job.stage === 'application');
+};
+
+// Shortlisting result interfaces
+export interface ShortlistRepo {
+  id: number;
+  project_name: string;
+  repo_name: string;
+  repo_url: string;
+  is_private: boolean;
+  primary_language: string;
+  commit_count: number;
+  total_contributors: number;
+  candidate_commit_count: number;
+  first_commit_at: string | null;
+  last_commit_at: string | null;
+  avg_commits_per_day: number;
+  active_days: number;
+  longest_gap_days: number;
+  commit_burst_score: number;
+  weekend_commit_ratio: number;
+  structure: Record<string, unknown>;
+  has_readme: boolean;
+  has_tests: boolean;
+  has_ci: boolean;
+  has_docker: boolean;
+  created_at: string | null;
+}
+
+// Detailed evaluation stages from the pipeline
+export interface HardFilterStage {
+  passed: boolean;
+  matched_core_skills: string[];
+  missing_signals: string[];
+  reasoning: Array<{
+    claim: string;
+    evidence: string;
+    source: string;
+  }>;
+  confidence: number;
+}
+
+export interface ProjectInterpretation {
+  name: string;
+  domain: string;
+  inferred_tech_stack: string[];
+  evidence: string;
+  confidence: number;
+}
+
+export interface GitHubProjectAnalysis {
+  project_name: string;
+  repo_name: string | null;
+  repo_url: string | null;
+  github_matched: boolean;
+  ownership: string;
+  contribution_ratio: number;
+  engineering_signals: Record<string, unknown>;
+  professionalism_score: number;
+  authenticity_label: string;
+  score_breakdown: Record<string, string>;
+}
+
+export interface ScoredSkill {
+  skill: string;
+  skill_type: string;
+  evidence_tier: string;
+  sources: string[];
+  base_score: number;
+  adjusted_score: number;
+  score_notes: string[];
+  is_core: boolean;
+  is_optional: boolean;
+}
+
+export interface ShortlistEvaluation {
+  resume_id: number;
+  candidate_id: number;
+  job_id: number | null;
+  pipeline_completed: boolean;
+  stages: {
+    hard_filter: HardFilterStage;
+    project_interpreter: {
+      interpreted_projects: ProjectInterpretation[];
+      overall_confidence: number;
+    };
+    github_analyzer: {
+      github_available: boolean;
+      repos_matched?: number;
+      repos_total?: number;
+      project_github_analysis: GitHubProjectAnalysis[];
+      overall_github_score: number;
+      summary: {
+        repos_analyzed: number;
+        authentic_count: number;
+        tutorial_count: number;
+        low_confidence_count?: number;
+        verdict: string;
+      };
+    };
+    skill_classifier: {
+      classified_skills: Array<{
+        skill: string;
+        skill_type: string;
+        evidence_tier: string;
+        sources: string[];
+        reasoning: string;
+      }>;
+    };
+    skill_scorer: {
+      scored_skills: ScoredSkill[];
+      role_level: string;
+      total_core_skills_required: number;
+      core_skills_found: number;
+      core_skills_found_list: string[];
+      core_skills_missing: string[];
+      core_skill_match_ratio: number;
+      avg_core_skill_score: number;
+      github_raw_score: number;
+      github_effective_score: number;
+      final_eligibility_score: number;
+      score_formula: string;
+    };
+    ai_reviewer?: AIReviewResult;
+  };
+  passed: boolean;
+  decision: string;
+  decision_reason: string;
+  final_score: number;
+  ai_review?: AIReviewResult;
+  summary: {
+    core_skills_matched: number;
+    core_skills_required: number;
+    github_repos_verified: number;
+    github_professionalism: number;
+    github_verdict: string;
+    decision: string;
+    decision_display: string;
+  };
+  decision_matrix: {
+    thresholds: {
+      ai_interview: string;
+      manual_review: string;
+      reject: string;
+    };
+    candidate_score: number;
+    outcome: string;
+  };
+}
+
+// AI Review types
+export interface AIReviewStrength {
+  point: string;
+  detail: string;
+}
+
+export interface AIReviewResult {
+  overall_assessment: string;
+  strengths: AIReviewStrength[];
+  weaknesses: AIReviewStrength[];
+  notable_observations: string[];
+  recommendation: string;
+  recommendation_reasoning: string;
+  interview_focus_areas: string[];
+  red_flags: string[];
+  green_flags: string[];
+  review_generated: boolean;
+}
+
+export interface ShortlistedResume {
+  resume_id: number;
+  candidate_id: number;
+  candidate_name: string | null;
+  candidate_email: string | null;
+  job_id: number;
+  resume_url: string;
+  resume_text: string | null;
+  resume_summary: string | null;
+  resume_structured: string | null;
+  github_url: string | null;
+  github_verified: boolean;
+  github_score: number | null;
+  created_at: string | null;
+  github_repos: ShortlistRepo[];
+  total_repos: number;
+  shortlist_evaluation: ShortlistEvaluation;
+}
+
+export interface ShortlistingResponse {
+  job_id: number;
+  total_resumes: number;
+  resumes: ShortlistedResume[];
+}
+
+export const runShortlisting = async (jobId: number): Promise<ShortlistingResponse> => {
+  const response = await api.get<ShortlistingResponse>(`/shortlist/resumes/${jobId}`);
+  return response.data;
+};
+
+// Get jobs in application stage (for shortlisting dropdown)
+export interface ApplicationStageJob {
+  id: number;
+  title: string;
+  role_level: string;
+  applicants: number;
+}
+
+export const getJobsInApplicationStage = async (): Promise<ApplicationStageJob[]> => {
+  const response = await api.get<ApplicationStageJob[]>('/jobs/application-stage');
   return response.data;
 };

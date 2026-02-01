@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { ErrorResponse, Link, useNavigate } from "react-router-dom";
 import { Rocket, Mail, Lock, User, Building, ArrowRight, Eye, EyeOff, Users, Briefcase, AlertCircle } from "lucide-react";
-import { recruiterSignup } from "../api";
+import { recruiterSignup, candidateSignup } from "../api";
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -20,25 +20,28 @@ export default function Signup() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    
-    // Only handle recruiter signup
-    if (userType !== "recruiter") {
-      setError("Candidate signup is not yet available. Please select Recruiter.");
-      return;
-    }
-
     setLoading(true);
 
     try {
-      await recruiterSignup({
-        name: formData.fullName,
-        email: formData.email,
-        password: formData.password,
-        company_name: formData.company,
-      });
-
-      // Redirect to dashboard on success
-      navigate("/");
+      if (userType === "recruiter") {
+        await recruiterSignup({
+          name: formData.fullName,
+          email: formData.email,
+          password: formData.password,
+          company_name: formData.company,
+        });
+        // Redirect to recruiter dashboard on success
+        navigate("/recruiter");
+      } else {
+        await candidateSignup({
+          name: formData.fullName,
+          email: formData.email,
+          password: formData.password,
+        });
+        // Redirect to candidate home on success
+        navigate("/candidate");
+      }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       // Handle error and show themed error message
       const errorMessage = err.response?.data?.detail || 

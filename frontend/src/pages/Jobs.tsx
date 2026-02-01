@@ -1,11 +1,46 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { Plus, FileText, Users, Briefcase, Clock, TrendingUp } from "lucide-react";
+import { Plus, FileText, Users, Briefcase, Clock, TrendingUp, CircleDot, CheckCircle2, Mic, UserCheck } from "lucide-react";
 import { useState, useEffect } from "react";
 import { CreateJobModal } from "@/components/jobs/CreateJobModal";
 import { JobDetailsModal } from "@/components/jobs/JobDetailsModal";
 import { useAuth } from "@/hooks/useAuth";
 import { getAllJobs, JobListItem } from "@/api";
+
+type JobStage = "application" | "shortlisting" | "ai_interview" | "offline_interview" | "completed";
+
+const stageConfig: Record<JobStage, { label: string; icon: React.ReactNode; color: string; bgColor: string }> = {
+  application: { 
+    label: "Accepting Applications", 
+    icon: <CircleDot className="w-4 h-4" />, 
+    color: "text-emerald-700", 
+    bgColor: "bg-emerald-50" 
+  },
+  shortlisting: { 
+    label: "Resume Shortlisting", 
+    icon: <FileText className="w-4 h-4" />, 
+    color: "text-amber-600", 
+    bgColor: "bg-amber-50" 
+  },
+  ai_interview: { 
+    label: "AI Interview in Progress", 
+    icon: <Mic className="w-4 h-4" />, 
+    color: "text-purple-600", 
+    bgColor: "bg-purple-50" 
+  },
+  offline_interview: { 
+    label: "Offline Interview", 
+    icon: <UserCheck className="w-4 h-4" />, 
+    color: "text-indigo-600", 
+    bgColor: "bg-indigo-50" 
+  },
+  completed: { 
+    label: "Hiring Completed", 
+    icon: <CheckCircle2 className="w-4 h-4" />, 
+    color: "text-emerald-600", 
+    bgColor: "bg-emerald-50" 
+  },
+};
 
 const Jobs = () => {
   // Protect this page - require authentication and recruiter role
@@ -24,6 +59,7 @@ const Jobs = () => {
     try {
       const data = await getAllJobs();
       setJobs(data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       setError(err.response?.data?.detail || "Failed to load jobs");
     } finally {
@@ -204,22 +240,71 @@ const Jobs = () => {
                   )}
                 </div>
 
-                {/* Actions */}
+                {/* Actions / Stage Status */}
                 <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                  <a
-                    href={`/resume-shortlisting?job=${job.id}`}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-gray-100 text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors"
-                  >
-                    <FileText className="w-4 h-4" />
-                    Resumes
-                  </a>
-                  <a
-                    href={`/ai-interview?job=${job.id}`}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors"
-                  >
-                    <Users className="w-4 h-4" />
-                    Interview
-                  </a>
+                  {(() => {
+                    const stage = (job.stage || "application") as JobStage;
+                    const config = stageConfig[stage];
+                    
+                    // For application stage, show status indicator
+                    if (stage === "application") {
+                      return (
+                        <div className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg ${config.bgColor} ${config.color} text-sm font-medium`}>
+                          {config.icon}
+                          {config.label}
+                        </div>
+                      );
+                    }
+                    
+                    // For shortlisting stage, enable Resume button
+                    if (stage === "shortlisting") {
+                      return (
+                        <>
+                          <a
+                            href={`/resume-shortlisting?job=${job.id}`}
+                            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors"
+                          >
+                            <FileText className="w-4 h-4" />
+                            Resumes
+                          </a>
+                          <div className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-gray-100 text-gray-400 text-sm font-medium cursor-not-allowed">
+                            <Users className="w-4 h-4" />
+                            Interview
+                          </div>
+                        </>
+                      );
+                    }
+                    
+                    // For ai_interview or later stages, enable both buttons
+                    if (stage === "ai_interview" || stage === "offline_interview" || stage === "completed") {
+                      return (
+                        <>
+                          <a
+                            href={`/resume-shortlisting?job=${job.id}`}
+                            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-gray-100 text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors"
+                          >
+                            <FileText className="w-4 h-4" />
+                            Resumes
+                          </a>
+                          <a
+                            href={`/ai-interview?job=${job.id}`}
+                            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors"
+                          >
+                            <Users className="w-4 h-4" />
+                            Interview
+                          </a>
+                        </>
+                      );
+                    }
+                    
+                    // Default fallback
+                    return (
+                      <div className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg ${config.bgColor} ${config.color} text-sm font-medium`}>
+                        {config.icon}
+                        {config.label}
+                      </div>
+                    );
+                  })()}
                 </div>
               </GlassCard>
             ))}

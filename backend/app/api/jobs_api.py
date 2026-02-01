@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 import json
 
 from app.core.deps import get_db
 from app.core.auth import get_current_user
 from app.models.job_model import Job
+from app.models.job_application_model import JobApplication
 from app.schemas.job_schema import (
     JobCreate,
     JobUpdate,
@@ -67,12 +69,21 @@ def get_all_jobs(
     
     jobs = db.query(Job).filter(Job.recruiter_id == recruiter.id).all()
     
+    # Get application counts for all jobs in one query
+    application_counts = dict(
+        db.query(JobApplication.job_id, func.count(JobApplication.id))
+        .filter(JobApplication.job_id.in_([job.id for job in jobs]))
+        .group_by(JobApplication.job_id)
+        .all()
+    )
+    
     result = []
     for job in jobs:
         # Parse JSON fields
         domains = json.loads(job.interview_domains) if job.interview_domains else []
         core_skills = json.loads(job.core_skills) if job.core_skills else []
         optional_skills = json.loads(job.optional_skills) if job.optional_skills else []
+      
         
         result.append({
             "id": job.id,
@@ -82,13 +93,51 @@ def get_all_jobs(
             "experience_max": job.experience_max,
             "difficulty": job.difficulty,
             "status": job.status,
+            "stage": job.stage,
             "description": job.description,
             "domains": domains,
             "core_skills": core_skills,
             "optional_skills": optional_skills,
-            "applicants": 0,  # TODO: Count actual applicants when implemented
+            "applicants": application_counts.get(job.id, 0),
             "created_at": job.created_at.isoformat() if hasattr(job, 'created_at') else None,
             
+        })
+    
+    return result
+
+
+# =====================================================
+# 2.5️⃣ GET JOBS IN APPLICATION STAGE
+# -----------------------------------------------------
+# Fetches all jobs in "application" stage for shortlisting.
+# =====================================================
+@router.get("/application-stage")
+def get_jobs_in_application_stage(
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user),
+):
+    recruiter = current["user"]
+    
+    jobs = db.query(Job).filter(
+        Job.recruiter_id == recruiter.id,
+        Job.stage == "application"
+    ).all()
+    
+    # Get application counts
+    application_counts = dict(
+        db.query(JobApplication.job_id, func.count(JobApplication.id))
+        .filter(JobApplication.job_id.in_([job.id for job in jobs]))
+        .group_by(JobApplication.job_id)
+        .all()
+    )
+    
+    result = []
+    for job in jobs:
+        result.append({
+            "id": job.id,
+            "title": job.title,
+            "role_level": job.role_level,
+            "applicants": application_counts.get(job.id, 0),
         })
     
     return result
