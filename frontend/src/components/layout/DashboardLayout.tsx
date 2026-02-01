@@ -1,0 +1,59 @@
+import { Sidebar } from "./Sidebar";
+import { Search, Share2, Bell } from "lucide-react";
+
+interface DashboardLayoutProps {
+  children: React.ReactNode;
+  userName?: string;
+}
+
+export function DashboardLayout({ children, userName = "Sarah" }: DashboardLayoutProps) {
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good Morning";
+    if (hour < 17) return "Good Afternoon";
+    return "Good Evening";
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-main">
+      <Sidebar />
+      <main className="ml-20 min-h-screen relative z-10 p-6">
+        {/* Integrated Header */}
+        <div className="flex items-center justify-between mb-6">
+          {/* Greeting */}
+          <h1 className="text-2xl font-semibold text-emerald-50">
+            {getGreeting()}, {userName}
+          </h1>
+
+          {/* Search Bar */}
+          <div className="flex-1 max-w-md mx-8">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
+              <input
+                type="text"
+                placeholder="Search here..."
+                className="w-full bg-transparent border border-white/30 rounded-full py-2.5 pl-11 pr-4 text-sm text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center gap-3">
+            <button className="w-10 h-10 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center hover:bg-primary/30 transition-colors">
+              <Share2 className="w-4 h-4 text-primary" />
+            </button>
+            <button className="w-10 h-10 rounded-full bg-primary/20 backdrop-blur-sm flex items-center justify-center hover:bg-primary/30 transition-colors">
+              <Bell className="w-4 h-4 text-primary" />
+            </button>
+            <button className="btn-glow text-sm">
+              Add new
+            </button>
+          </div>
+        </div>
+
+        {/* Page Content */}
+        {children}
+      </main>
+    </div>
+  );
+}

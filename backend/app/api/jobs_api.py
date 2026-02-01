@@ -53,7 +53,49 @@ def create_job(
 
 
 # =====================================================
-# 2️⃣ GET JOB DETAILS
+# 2️⃣ GET ALL JOBS FOR RECRUITER
+# -----------------------------------------------------
+# Fetches all jobs created by the current recruiter.
+# Returns list of jobs with basic info.
+# =====================================================
+@router.get("")
+def get_all_jobs(
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user),
+):
+    recruiter = current["user"]
+    
+    jobs = db.query(Job).filter(Job.recruiter_id == recruiter.id).all()
+    
+    result = []
+    for job in jobs:
+        # Parse JSON fields
+        domains = json.loads(job.interview_domains) if job.interview_domains else []
+        core_skills = json.loads(job.core_skills) if job.core_skills else []
+        optional_skills = json.loads(job.optional_skills) if job.optional_skills else []
+        
+        result.append({
+            "id": job.id,
+            "title": job.title,
+            "role_level": job.role_level,
+            "experience_min": job.experience_min,
+            "experience_max": job.experience_max,
+            "difficulty": job.difficulty,
+            "status": job.status,
+            "description": job.description,
+            "domains": domains,
+            "core_skills": core_skills,
+            "optional_skills": optional_skills,
+            "applicants": 0,  # TODO: Count actual applicants when implemented
+            "created_at": job.created_at.isoformat() if hasattr(job, 'created_at') else None,
+            
+        })
+    
+    return result
+
+
+# =====================================================
+# 3️⃣ GET SINGLE JOB DETAILS
 # -----------------------------------------------------
 # Fetches full job data for the recruiter.
 # Used when loading edit/setup screens.
