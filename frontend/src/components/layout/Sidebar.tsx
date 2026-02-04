@@ -6,7 +6,8 @@ import {
   FileText, 
   BarChart3,
   Settings,
-  HelpCircle
+  HelpCircle,
+  Brain
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -14,7 +15,7 @@ const navItems = [
   { icon: Home, path: "/recruiter", label: "Dashboard" },
   { icon: Briefcase, path: "/jobs", label: "Jobs" },
   { icon: Wrench, path: "/resume-shortlisting", label: "Resume Shortlisting" },
-  { icon: FileText, path: "/ai-interview", label: "AI Interview" },
+  { icon: Brain, path: "/ai-interview", label: "AI Interview" },
   { icon: BarChart3, path: "/analytics", label: "Analytics" },
 ];
 

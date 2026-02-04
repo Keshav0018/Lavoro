@@ -15,6 +15,7 @@ import Apply from "./pages/candidate/Apply";
 import Me from "./pages/candidate/Me";
 import CandidateHome from "./pages/candidate/CandidateHome";
 import MapProjects from "./pages/candidate/MapProjects";
+import CandidateInterview from "./pages/candidate/CandidateInterview";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
@@ -73,6 +74,11 @@ const App = () => (
           <Route path="/candidate/map-projects" element={
             <ProtectedRoute allowedRoles={["candidate"]}>
               <MapProjects />
+            </ProtectedRoute>
+          } />
+          <Route path="/candidate/interview/:jobId" element={
+            <ProtectedRoute allowedRoles={["candidate"]}>
+              <CandidateInterview />
             </ProtectedRoute>
           } />
 

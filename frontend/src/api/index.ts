@@ -641,3 +641,270 @@ export const reviewCandidate = async (resumeId: number, data: ReviewCandidateReq
   return response.data;
 };
 
+// Get all recruiter jobs (for AI Interview Results)
+export const getAllRecruiterJobs = async (): Promise<ApplicationStageJob[]> => {
+  const response = await api.get<ApplicationStageJob[]>('/jobs/all-jobs');
+  return response.data;
+};
+
+
+// =====================================================
+// AI INTERVIEW APIs
+// =====================================================
+
+export interface InterviewStartResponse {
+  message: string;
+  interview_id: string;
+  candidate_id: number;
+  job_id: number;
+  candidate_name: string;
+  candidate_email: string;
+  config: Record<string, unknown>;
+  speech_text: string;
+  next_question: string | null;
+  next_action: "wait_for_acknowledgment" | "wait_for_answer" | "end_interview";
+  current_round: string;
+  current_question_index: number;
+  total_questions: number;
+  technical_questions: number;
+  behavioral_questions: number;
+  status: string;
+  started_at: string;
+}
+
+export interface InterviewAnswerResponse {
+  interview_id: string;
+  speech_text: string;
+  next_action: "wait_for_acknowledgment" | "wait_for_answer" | "end_interview";
+  next_question: string | null;
+  current_round: string;
+  current_question_index: number;
+  interview_complete: boolean;
+  final_report: {
+    total_score: number;
+    max_score: number;
+    percentage: number;
+    technical_score: number;
+    technical_max: number;
+    behavioral_score: number;
+    behavioral_max: number;
+    questions_answered: number;
+    total_questions: number;
+    responses: Array<{
+      question: string;
+      answer: string;
+      evaluation: {
+        score: number;
+        feedback: string;
+        keywords_matched: string[];
+      };
+      round: string;
+      answered_at: string;
+    }>;
+    completed_at: string;
+  } | null;
+}
+
+export interface InterviewSessionResponse {
+  interview_id: string;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_email: string;
+  job_id: number;
+  job_title: string;
+  config: Record<string, unknown>;
+  interview_plan: Record<string, unknown>;
+  current_round: string;
+  current_question_index: number;
+  responses: Array<{
+    question: string;
+    answer: string;
+    evaluation: Record<string, unknown>;
+    round: string;
+    answered_at: string;
+  }>;
+  status: string;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface EligibleInterviewJob {
+  job_id: number;
+  job_title: string;
+  company_name: string;
+  selected_for_interview: boolean;
+  interview_status: string | null;
+  interview_id: string | null;
+}
+
+// Start AI Interview
+export const startAIInterview = async (jobId: number): Promise<InterviewStartResponse> => {
+  const response = await api.post<InterviewStartResponse>(`/ai-interview/start/${jobId}`);
+  return response.data;
+};
+
+// Submit Answer
+export const submitInterviewAnswer = async (
+  interviewId: string,
+  answer: string
+): Promise<InterviewAnswerResponse> => {
+  const response = await api.post<InterviewAnswerResponse>(
+    `/ai-interview/session/${interviewId}/answer`,
+    { answer }
+  );
+  return response.data;
+};
+
+// Get Interview Session
+export const getInterviewSession = async (interviewId: string): Promise<InterviewSessionResponse> => {
+  const response = await api.get<InterviewSessionResponse>(`/ai-interview/session/${interviewId}`);
+  return response.data;
+};
+
+// Get eligible jobs for AI interview (candidate)
+export const getEligibleInterviewJobs = async (): Promise<EligibleInterviewJob[]> => {
+  const response = await api.get<{ jobs: EligibleInterviewJob[] }>('/candidates/eligible-interviews');
+  return response.data.jobs;
+};
+
+// Text to Speech - returns audio blob
+export const textToSpeech = async (text: string): Promise<Blob> => {
+  const response = await api.post(
+    '/ai-interview/tts',
+    { text },
+    { responseType: 'blob' }
+  );
+  return response.data;
+};
+
+// =====================================================
+// AI INTERVIEW RESULTS APIs (Recruiter)
+// =====================================================
+
+export interface InterviewResultSummary {
+  interview_id: string;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_email: string;
+  percentage: number;
+  performance_level: string;
+  hiring_recommendation: string;
+  technical_percentage: number;
+  behavioral_percentage: number;
+  interview_completed_at: string;
+  reviewed_by_recruiter: boolean;
+}
+
+export interface PendingInterview {
+  interview_id: string;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_email: string;
+  status: string;
+  current_round: string;
+  current_question_index: number;
+  started_at: string | null;
+}
+
+export interface InterviewResultsListResponse {
+  job_id: number;
+  job_title: string;
+  total_completed: number;
+  total_pending: number;
+  completed_interviews: InterviewResultSummary[];
+  pending_interviews: PendingInterview[];
+}
+
+export interface QuestionEvaluation {
+  question_number: number;
+  question: string;
+  answer: string;
+  round: string;
+  score: number;
+  max_score: number;
+  feedback: string;
+  strengths: string[];
+  improvements: string[];
+  correctness?: { score: number; feedback: string };
+  depth?: { score: number; feedback: string };
+  keywords_matched?: string[];
+  star_analysis?: Record<string, unknown>;
+}
+
+export interface SoftSkillAssessment {
+  score: number;
+  note: string;
+}
+
+export interface InterviewResultDetail {
+  interview_id: string;
+  candidate: {
+    id: number;
+    name: string;
+    email: string;
+    resume_summary: string | null;
+  };
+  job: {
+    id: number;
+    title: string;
+  };
+  scores: {
+    total_score: number;
+    max_score: number;
+    percentage: number;
+    average_score: number;
+    performance_level: string;
+  };
+  technical_round: {
+    score: number;
+    max_score: number;
+    percentage: number;
+    questions_count: number;
+  };
+  behavioral_round: {
+    score: number;
+    max_score: number;
+    percentage: number;
+    questions_count: number;
+  };
+  question_evaluations: QuestionEvaluation[];
+  analysis: {
+    overall_strengths: string[];
+    areas_for_improvement: string[];
+    technical_skills_demonstrated: string[];
+    soft_skills_assessment: {
+      communication?: SoftSkillAssessment;
+      problem_solving?: SoftSkillAssessment;
+      clarity?: SoftSkillAssessment;
+      confidence?: SoftSkillAssessment;
+    };
+  };
+  recommendation: {
+    hiring_recommendation: string;
+    executive_summary: string;
+  };
+  metadata: {
+    interview_started_at: string | null;
+    interview_completed_at: string;
+    reviewed_by_recruiter: boolean;
+    recruiter_notes: string | null;
+  };
+}
+
+// Get all interview results for a job (recruiter)
+export const getInterviewResults = async (jobId: number): Promise<InterviewResultsListResponse> => {
+  const response = await api.get<InterviewResultsListResponse>(`/ai-interview/results/${jobId}`);
+  return response.data;
+};
+
+// Get detailed interview result (recruiter)
+export const getInterviewResultDetail = async (interviewId: string): Promise<InterviewResultDetail> => {
+  const response = await api.get<InterviewResultDetail>(`/ai-interview/result/${interviewId}`);
+  return response.data;
+};
+
+// Update recruiter notes
+export const updateRecruiterNotes = async (interviewId: string, notes: string): Promise<void> => {
+  await api.patch(`/ai-interview/result/${interviewId}/notes`, { notes });
+};

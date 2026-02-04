@@ -14,12 +14,13 @@ import {
 import { getMyApplications, checkGitHubStatus, MyApplication } from "@/api";
 import { useToast } from "@/hooks/use-toast";
 
-type ApplicationStatus = "applied" | "shortlisted" | "interview_completed" | "rejected" | "hired";
+type ApplicationStatus = "applied" | "shortlisted" | "ai_interview_done" | "interview_completed" | "rejected" | "hired";
 
 const statusConfig: Record<ApplicationStatus, { label: string; color: string; bgColor: string }> = {
   applied: { label: "Applied", color: "text-yellow-700", bgColor: "bg-yellow-100" },
   shortlisted: { label: "Shortlisted", color: "text-emerald-700", bgColor: "bg-emerald-100" },
-  interview_completed: { label: "Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100" },
+  ai_interview_done: { label: "AI Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100" },
+  interview_completed: { label: "Interview Completed", color: "text-indigo-700", bgColor: "bg-indigo-100" },
   rejected: { label: "Rejected", color: "text-red-700", bgColor: "bg-red-100" },
   hired: { label: "Hired", color: "text-purple-700", bgColor: "bg-purple-100" },
 };
