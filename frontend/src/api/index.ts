@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Base API configuration
 const api = axios.create({
-  baseURL: 'http://localhost:8000',
+  baseURL: 'https://cocode-kpe8.onrender.com',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -292,7 +292,7 @@ export const applyToJob = async (
 
 // Get GitHub OAuth URL
 export const getGitHubLoginUrl = (userId: number, resumeId?: number): string => {
-  const base = `http://localhost:8000/auth/github/login?user_id=${userId}`;
+  const base = `https://cocode-kpe8.onrender.com/auth/github/login?user_id=${userId}`;
   return resumeId ? `${base}&resume_id=${resumeId}` : base;
 };
 
