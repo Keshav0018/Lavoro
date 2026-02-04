@@ -7,6 +7,8 @@ from app.models.recruiter_model import Recruiter
 from app.models.candidate_model import Candidate
 from app.models.job_model import Job
 from app.models.resume_model import Resume
+from app.models.interview_session_model import InterviewSession
+from app.models.interview_result_model import InterviewResult
 
 # Routers
 from app.api import auth_api
@@ -17,6 +19,7 @@ from app.api.github_oauth import router as github_oauth_router
 from app.api.github_repos import router as github_repos_router
 from app.api.project_repo_api import router as project_repo_router
 from app.api.shortlist_api import router as shortlist_router
+from app.api.ai_interview_api import router as ai_interview_router
 from fastapi.middleware.cors import CORSMiddleware
 
 
@@ -56,6 +59,7 @@ app.include_router(recruiter_api.router)
 app.include_router(candidate_api.router)
 app.include_router(jobs_api.router)
 app.include_router(shortlist_router)
+app.include_router(ai_interview_router)
 
 
 # -------------------------------------------------

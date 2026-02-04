@@ -18,6 +18,8 @@ from app.models.resume_model import Resume
 from app.models.job_application_model import JobApplication
 from app.models.job_model import Job
 from app.models.recruiter_model import Recruiter
+from app.models.shortlisted_resume_model import ResumeEvaluation
+from app.models.interview_session_model import InterviewSession
 import os
 from app.services.resume_parser import process_resume
 import json
@@ -299,3 +301,71 @@ def get_my_applications(
     }
 
 
+# =====================================================
+# 4️⃣ GET ELIGIBLE INTERVIEWS (FOR AI INTERVIEW)
+# =====================================================
+@router.get("/eligible-interviews")
+def get_eligible_interviews(
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user),
+):
+    """
+    Get all jobs where the candidate is selected for AI interview.
+    
+    Returns jobs where selected_for_ai_interview = True in ResumeEvaluation.
+    """
+    
+    if current["role"] != "candidate":
+        raise HTTPException(
+            status_code=403,
+            detail="Only candidates can view their eligible interviews",
+        )
+
+    candidate = current["user"]
+    
+    # Get all resumes for this candidate
+    resumes = db.query(Resume).filter(Resume.candidate_id == candidate.id).all()
+    resume_ids = [r.id for r in resumes]
+    
+    if not resume_ids:
+        return {"jobs": []}
+    
+    # Get evaluations where candidate is selected for AI interview
+    evaluations = (
+        db.query(ResumeEvaluation)
+        .filter(
+            ResumeEvaluation.resume_id.in_(resume_ids),
+            ResumeEvaluation.selected_for_ai_interview == True,
+        )
+        .all()
+    )
+    
+    jobs = []
+    for evaluation in evaluations:
+        job = db.query(Job).filter(Job.id == evaluation.job_id).first()
+        if not job:
+            continue
+            
+        recruiter = db.query(Recruiter).filter(Recruiter.id == job.recruiter_id).first()
+        
+        # Check if there's an existing interview session
+        existing_session = (
+            db.query(InterviewSession)
+            .filter(
+                InterviewSession.candidate_id == candidate.id,
+                InterviewSession.job_id == job.id,
+            )
+            .first()
+        )
+        
+        jobs.append({
+            "job_id": job.id,
+            "job_title": job.title,
+            "company_name": recruiter.company_name if recruiter else "Unknown",
+            "role_level": job.role_level,
+            "selected_for_interview": True,
+            "interview_status": existing_session.status if existing_session else None,
+            "interview_id": existing_session.interview_id if existing_session else None,
+        })
+    
+    return {"jobs": jobs}
