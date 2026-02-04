@@ -9,14 +9,15 @@ import {
 import { getMyApplications, checkGitHubStatus, MyApplication } from "@/api";
 import { useToast } from "@/hooks/use-toast";
 
-type ApplicationStatus = "applied" | "shortlisted" | "interview_completed" | "rejected" | "hired";
+type ApplicationStatus = "applied" | "shortlisted" | "resume shortlisted for ai interview" | "interview_completed" | "rejected" | "hired";
 
 const statusConfig: Record<ApplicationStatus, { label: string; color: string; bgColor: string; borderColor: string }> = {
   applied: { label: "Applied", color: "text-yellow-700", bgColor: "bg-yellow-50", borderColor: "border-yellow-200" },
   shortlisted: { label: "Shortlisted", color: "text-emerald-700", bgColor: "bg-emerald-100", borderColor: "border-emerald-300" },
+  "resume shortlisted for ai interview": { label: "Selected for AI Interview", color: "text-teal-700", bgColor: "bg-teal-50", borderColor: "border-teal-200" },
   interview_completed: { label: "Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100", borderColor: "border-blue-300" },
   rejected: { label: "Rejected", color: "text-red-600", bgColor: "bg-red-50", borderColor: "border-red-200" },
-  hired: { label: "Hired", color: "text-purple-700", bgColor: "bg-purple-100", borderColor: "border-purple-300" },
+  hired: { label: "Hired", color: "text-emerald-600", bgColor: "bg-emerald-50", borderColor: "border-emerald-300" },
 };
 
 export default function MeTab() {
@@ -108,7 +109,7 @@ export default function MeTab() {
                         </span>
                       </td>
                       <td className="py-4 px-6 text-center">
-                        {app.status === "shortlisted" ? (
+                        {app.status === "shortlisted" || app.status === "resume shortlisted for ai interview" ? (
                           <Link
                             to={`/interview/${app.application_id}`}
                             className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors text-sm"

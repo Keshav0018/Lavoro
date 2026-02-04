@@ -7,7 +7,7 @@ import { JobDetailsModal } from "@/components/jobs/JobDetailsModal";
 import { useAuth } from "@/hooks/useAuth";
 import { getAllJobs, JobListItem } from "@/api";
 
-type JobStage = "application" | "shortlisting" | "ai_interview" | "offline_interview" | "completed";
+type JobStage = "application" | "shortlisting" | "resume shortlisted" | "ai_interview" | "offline_interview" | "completed";
 
 const stageConfig: Record<JobStage, { label: string; icon: React.ReactNode; color: string; bgColor: string }> = {
   application: { 
@@ -21,6 +21,12 @@ const stageConfig: Record<JobStage, { label: string; icon: React.ReactNode; colo
     icon: <FileText className="w-4 h-4" />, 
     color: "text-amber-600", 
     bgColor: "bg-amber-50" 
+  },
+  "resume shortlisted": { 
+    label: "Resume Shortlisted", 
+    icon: <FileText className="w-4 h-4" />, 
+    color: "text-teal-600", 
+    bgColor: "bg-teal-50" 
   },
   ai_interview: { 
     label: "AI Interview in Progress", 

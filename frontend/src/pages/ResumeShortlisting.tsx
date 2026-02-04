@@ -30,7 +30,8 @@ import {
   runShortlisting, 
   ApplicationStageJob, 
   ShortlistedResume,
-  ShortlistingResponse 
+  ShortlistingResponse,
+  reviewCandidate
 } from "@/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -51,6 +52,7 @@ const ResumeShortlisting = () => {
   
   // Modal state
   const [selectedCandidate, setSelectedCandidate] = useState<ShortlistedResume | null>(null);
+  const [reviewingCandidateId, setReviewingCandidateId] = useState<number | null>(null);
 
   // Fetch jobs on mount
   useEffect(() => {
@@ -116,6 +118,63 @@ const ResumeShortlisting = () => {
     }
   };
 
+  const handleManualReview = async (decision: "proceed" | "reject") => {
+    if (!selectedCandidate) return;
+
+    setReviewingCandidateId(selectedCandidate.resume_id);
+    try {
+      await reviewCandidate(selectedCandidate.resume_id, { 
+        decision, 
+        job_id: selectedJobId ? Number(selectedJobId) : undefined 
+      });
+      
+      toast({
+        title: decision === "proceed" ? "Candidate Shortlisted" : "Candidate Rejected",
+        description: `Successfully updated status for ${selectedCandidate.candidate_name}`,
+        variant: decision === "proceed" ? "default" : "destructive",
+      });
+
+      // Update local state to reflect change
+      if (shortlistingResult) {
+        const updatedResumes = shortlistingResult.resumes.map(r => {
+          if (r.resume_id === selectedCandidate.resume_id) {
+             const newDecision = decision === "proceed" ? "ai_interview" : "reject";
+             return {
+               ...r,
+               shortlist_evaluation: {
+                 ...r.shortlist_evaluation,
+                 decision: newDecision, // Update decision for badge
+                 summary: {
+                    ...r.shortlist_evaluation?.summary,
+                    decision: newDecision
+                 }
+               }
+             };
+          }
+          return r;
+        });
+        setShortlistingResult({
+          ...shortlistingResult,
+          resumes: updatedResumes
+        });
+        
+        // Update selected candidate to reflect new status immediately in modal
+        const updatedSelected = updatedResumes.find(r => r.resume_id === selectedCandidate.resume_id);
+        if (updatedSelected) {
+            setSelectedCandidate(updatedSelected);
+        }
+      }
+
+    } catch (error) {
+       toast({
+        title: "Update Failed",
+        description: "Could not update candidate status.",
+        variant: "destructive",
+      });
+    } finally {
+      setReviewingCandidateId(null);
+    }
+  };
   // Helper to convert decimal to percentage
   const toPercent = (value: number | undefined | null): number => {
     if (value === undefined || value === null) return 0;
@@ -607,6 +666,37 @@ const ResumeShortlisting = () => {
                 {/* Score Bar with Scale */}
                 <ScoreBar score={scores.final} />
                 <p className="text-xs text-gray-500 mt-3 text-center">{getScoreLabel(scores.final).description}</p>
+              </section>
+
+              {/* Manual Review Actions */}
+              <section className="glass-section rounded-md p-5 shadow-sm bg-white/50 border border-emerald-100/50">
+                  <h3 className="text-sm font-semibold text-gray-700 mb-3">Action Required</h3>
+                  <div className="flex gap-3">
+                      <button
+                          onClick={() => handleManualReview("proceed")}
+                          disabled={reviewingCandidateId === selectedCandidate.resume_id}
+                          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 disabled:opacity-70 disabled:cursor-wait"
+                      >
+                          {reviewingCandidateId === selectedCandidate.resume_id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                              <CheckCircle className="w-5 h-5" />
+                          )}
+                          Shortlist for AI Interview
+                      </button>
+                      <button
+                          onClick={() => handleManualReview("reject")}
+                          disabled={reviewingCandidateId === selectedCandidate.resume_id}
+                          className="flex-1 bg-white border border-red-200 text-red-600 hover:bg-red-50 font-medium py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-wait"
+                      >
+                           {reviewingCandidateId === selectedCandidate.resume_id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                              <XCircle className="w-5 h-5" />
+                          )}
+                          Reject Candidate
+                      </button>
+                  </div>
               </section>
 
               {/* Score Breakdown Cards - Glassmorphic */}

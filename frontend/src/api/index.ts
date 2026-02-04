@@ -629,3 +629,15 @@ export const getJobsInApplicationStage = async (): Promise<ApplicationStageJob[]
   const response = await api.get<ApplicationStageJob[]>('/jobs/application-stage');
   return response.data;
 };
+
+// Manual Review
+export interface ReviewCandidateRequest {
+  decision: "proceed" | "reject";
+  job_id?: number;
+}
+
+export const reviewCandidate = async (resumeId: number, data: ReviewCandidateRequest) => {
+  const response = await api.put(`/shortlist/review/${resumeId}`, data);
+  return response.data;
+};
+
