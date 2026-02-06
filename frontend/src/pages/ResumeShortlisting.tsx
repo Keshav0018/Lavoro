@@ -26,7 +26,7 @@ import {
   Zap
 } from "lucide-react";
 import { 
-  getJobsInApplicationStage,
+  getAllRecruiterJobs,
   runShortlisting, 
   ApplicationStageJob, 
   ShortlistedResume,
@@ -58,8 +58,9 @@ const ResumeShortlisting = () => {
   useEffect(() => {
     const fetchJobs = async () => {
       try {
-        const applicationJobs = await getJobsInApplicationStage();
-        setJobs(applicationJobs);
+        // Fetch ALL jobs instead of just application stage
+        const allJobs = await getAllRecruiterJobs();
+        setJobs(allJobs);
       } catch (error) {
         toast({
           title: "Failed to load jobs",
@@ -332,7 +333,7 @@ const ResumeShortlisting = () => {
     <DashboardLayout customHeader={customHeader}>
       <div>
         {jobs.length === 0 && !loadingJobs && (
-          <p className="text-sm text-amber-400 mb-4">No jobs in application stage available.</p>
+          <p className="text-sm text-amber-400 mb-4">No jobs available yet.</p>
         )}
 
         {/* Loading State with AI Orb Animation */}

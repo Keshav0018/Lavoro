@@ -127,6 +127,23 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
       }
       
     } catch (error) {
+      console.log("Application error:", error);
+      
+      // Check if it's an axios error with status 400
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as { response?: { status: number; data?: { detail?: string } } };
+        
+        if (axiosError.response?.status === 400) {
+          toast({
+            title: "Resume Issue",
+            description: "We couldn't process your resume. Please check the format and upload it again.",
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+      
+      // Fallback for other errors
       const errorMessage = error instanceof Error ? error.message : "Something went wrong. Please try again.";
       toast({
         title: "Application failed",

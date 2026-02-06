@@ -187,6 +187,17 @@ def apply_to_job(
     
     # Safely get structured data (may be None if parsing failed)
     resume_structured = parsed.get("resume_structured") or {}
+    print("parsed", parsed.get("resume_structured"))
+    
+    # Validate that resume was parsed successfully
+    if not resume_structured or not isinstance(resume_structured, dict) or len(resume_structured) == 0:
+        # Delete the uploaded file since parsing failed
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise HTTPException(
+            status_code=400,
+            detail="Failed to parse resume. Please ensure your resume is properly formatted and try uploading again."
+        )
     
     print("Resume structured:", resume_structured)
     print("Resume summary:", parsed.get("resume_summary"))

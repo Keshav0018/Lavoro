@@ -74,18 +74,81 @@ export default function Apply() {
 
     setIsSubmitting(true);
     
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    
-    setIsSubmitting(false);
-    setIsModalOpen(false);
-    setIsSuccess(true);
-    setFile(null);
+    try {
+      // Create FormData for multipart/form-data request
+      const formData = new FormData();
+      formData.append("job_id", jobId || "");
+      formData.append("resume", file);
 
-    toast({
-      title: "✅ Application submitted successfully",
-      description: "You can track your status in Me",
-    });
+      // Get auth token
+      const token = localStorage.getItem("access_token");
+      
+      const response = await fetch("http://localhost:8000/candidates/apply", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch {
+          errorData = { detail: null };
+        }
+        
+        // For 400 errors (bad request), assume it's a resume issue
+        if (response.status === 400) {
+          toast({
+            title: "Resume Issue",
+            description: "We couldn't process your resume. Please check the format and upload it again.",
+            variant: "destructive",
+          });
+        } else if (response.status === 401 || response.status === 403) {
+          toast({
+            title: "Authentication Error",
+            description: "Please log in again to submit your application.",
+            variant: "destructive",
+          });
+        } else if (response.status === 404) {
+          toast({
+            title: "Job Not Found",
+            description: "This job is no longer available.",
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Application Failed",
+            description: errorData.detail || "Something went wrong. Please try again later.",
+            variant: "destructive",
+          });
+        }
+        setIsSubmitting(false);
+        return;
+      }
+
+      const data = await response.json();
+      
+      setIsSubmitting(false);
+      setIsModalOpen(false);
+      setIsSuccess(true);
+      setFile(null);
+
+      toast({
+        title: "✅ Application submitted successfully",
+        description: "You can track your status in My Applications",
+      });
+    } catch (error) {
+      console.error("Application error:", error);
+      toast({
+        title: "Network error",
+        description: "Failed to submit application. Please check your connection and try again.",
+        variant: "destructive",
+      });
+      setIsSubmitting(false);
+    }
   };
 
   const closeModal = () => {
