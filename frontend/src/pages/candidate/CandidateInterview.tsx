@@ -71,92 +71,198 @@ interface TranscriptEntry {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SPEECH RECOGNITION HOOK
+// AUDIO RECORDING HOOK (Records audio, sends to backend for STT)
 // ═══════════════════════════════════════════════════════════════════════════════
+
+
 
 const useSpeechRecognition = () => {
   const [isListening, setIsListening] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
-  const recognitionRef = useRef<ISpeechRecognition | null>(null);
-  const shouldRestartRef = useRef(false);
+  
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const socketRef = useRef<WebSocket | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const transcriptRef = useRef("");
+  const interimTranscriptRef = useRef("");
 
-  useEffect(() => {
-    if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
-      console.warn("Speech recognition not supported");
-      return;
+  const startListening = useCallback(async () => {
+    console.log("🎤 startListening called");
+    
+    // Force cleanup if refs exist (fix for stuck state)
+    if (socketRef.current) {
+        console.warn("⚠️ Closing stuck socket connection");
+        socketRef.current.close();
+        socketRef.current = null;
+    }
+    if (mediaRecorderRef.current) {
+        console.warn("⚠️ Stopping stuck media recorder");
+        if (mediaRecorderRef.current.state !== "inactive") {
+            mediaRecorderRef.current.stop();
+        }
+        mediaRecorderRef.current = null;
     }
 
-    const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
-    recognitionRef.current = new SpeechRecognitionClass();
-    recognitionRef.current.continuous = true;
-    recognitionRef.current.interimResults = true;
-    recognitionRef.current.lang = "en-US";
-
-    recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
-      let interim = "";
-      let final = "";
-      
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const result = event.results[i];
-        if (result.isFinal) {
-          final += result[0].transcript;
-        } else {
-          interim += result[0].transcript;
-        }
-      }
-      
-      if (final) {
-        setTranscript(prev => prev + " " + final);
-      }
-      setInterimTranscript(interim);
-    };
-
-    recognitionRef.current.onerror = (event: SpeechRecognitionErrorEvent) => {
-      console.error("Speech recognition error:", event.error);
-      if (event.error !== "no-speech" && event.error !== "aborted") {
-        setIsListening(false);
-        shouldRestartRef.current = false;
-      }
-    };
-
-    recognitionRef.current.onend = () => {
-      if (shouldRestartRef.current && recognitionRef.current) {
-        try {
-          recognitionRef.current.start();
-        } catch (e) {
-          console.error("Failed to restart speech recognition:", e);
-        }
-      } else {
-        setIsListening(false);
-      }
-    };
-
-    return () => {
-      shouldRestartRef.current = false;
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
-      }
-    };
-  }, []);
-
-  const startListening = useCallback(() => {
-    setTranscript("");
-    setInterimTranscript("");
-    setIsListening(true);
-    shouldRestartRef.current = true;
     try {
-      recognitionRef.current?.start();
-    } catch (e) {
-      console.error("Failed to start speech recognition:", e);
+      const apiKey = import.meta.env.VITE_DEEPGRAM_API_KEY;
+      if (!apiKey) {
+        console.error("❌ Missing Deepgram API Key");
+        return;
+      }
+      console.log("🔑 API Key found");
+
+      // Get microphone access
+      console.log("🎤 Requesting mic access...");
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          sampleRate: 16000,
+        } 
+      });
+      console.log("✅ Mic access granted");
+      streamRef.current = stream;
+      
+      // Open WebSocket to Deepgram
+      console.log("🔌 Connecting to Deepgram...");
+      const socket = new WebSocket(
+        'wss://api.deepgram.com/v1/listen?model=nova-3&punctuate=true&interim_results=true&smart_format=true', 
+        ['token', apiKey]
+      );
+      socketRef.current = socket;
+
+      socket.onopen = () => {
+        console.log("🟢 [Deepgram] WebSocket Connected");
+        
+        // Start MediaRecorder once socket is open
+        const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        mediaRecorderRef.current = mediaRecorder;
+        
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0 && socket.readyState === WebSocket.OPEN) {
+            socket.send(e.data);
+          }
+        };
+        
+        // Send data every 250ms for low latency
+        mediaRecorder.start(250);
+        setIsListening(true);
+        setTranscript("");
+        transcriptRef.current = "";
+        setInterimTranscript("");
+        interimTranscriptRef.current = "";
+        setIsTranscribing(true);
+      };
+
+      socket.onmessage = (message) => {
+        const received = JSON.parse(message.data);
+        const transcriptResult = received.channel?.alternatives?.[0]?.transcript;
+
+        if (!transcriptResult) return;
+
+        // INTERIM RESULT
+        if (!received.is_final) {
+          interimTranscriptRef.current = transcriptResult;
+          setInterimTranscript(transcriptResult);
+          return;
+        }
+
+        // FINAL RESULT
+        const currentFinal = transcriptRef.current.trim();
+        const newText = transcriptResult.trim();
+        
+        if (!newText) return;
+
+        // Smart deduplication using word overlap
+        // This fixes cases like "I am using" + "using Git" -> "I am using Git"
+        const currentWords = currentFinal.split(' ');
+        const newWords = newText.split(' ');
+        
+        let overlapIndex = -1;
+        
+        // Check for overlap of up to 5 words
+        for (let i = 1; i <= Math.min(5, newWords.length, currentWords.length); i++) {
+          const currentSuffix = currentWords.slice(-i).join(' ').toLowerCase().replace(/[.,!?]/g, '');
+          const newPrefix = newWords.slice(0, i).join(' ').toLowerCase().replace(/[.,!?]/g, '');
+          
+          if (currentSuffix === newPrefix) {
+            overlapIndex = i;
+          }
+        }
+
+        let updated = "";
+        if (overlapIndex > 0) {
+          // Found overlap, append only the non-overlapping part
+          updated = currentFinal + " " + newWords.slice(overlapIndex).join(' ');
+        } else {
+          // No clear word overlap, just append
+          // But first check if the new text is contained in the old text (full repeat)
+          if (currentFinal.toLowerCase().endsWith(newText.toLowerCase().replace(/[.,!?]/g, ''))) {
+             return; // Fully redundant
+          }
+           updated = (currentFinal ? currentFinal + " " : "") + newText;
+        }
+
+        transcriptRef.current = updated;
+        setTranscript(updated);
+        
+        interimTranscriptRef.current = "";
+        setInterimTranscript("");
+      };
+
+
+      socket.onclose = () => {
+        console.log("🔴 [Deepgram] WebSocket Closed");
+        setIsListening(false);
+        setIsTranscribing(false);
+      };
+
+      socket.onerror = (error) => {
+        console.error("❌ [Deepgram] WebSocket Error:", error);
+      };
+
+      console.log("🎤 Recording started");
+    } catch (err) {
+      console.error("Failed to start recording:", err);
     }
   }, []);
 
-  const stopListening = useCallback(() => {
-    shouldRestartRef.current = false;
+  const stopListening = useCallback(async (): Promise<string> => {
+    if (!mediaRecorderRef.current || !socketRef.current) return "";
+    
     setIsListening(false);
-    recognitionRef.current?.stop();
-    setInterimTranscript("");
+    
+    // Stop recorder
+    if (mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+    
+    // Stop stream tracks
+    streamRef.current?.getTracks().forEach(track => track.stop());
+
+    // Allow a moment for final messages to arrive
+    if (socketRef.current.readyState === WebSocket.OPEN) {
+      socketRef.current.send(new Uint8Array(0)); 
+    }
+
+    // Wait short delay for final processing
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // Close socket
+    if (socketRef.current.readyState === WebSocket.OPEN) {
+      socketRef.current.close();
+    }
+
+    // Return final transcript from refs
+    const finalText = (transcriptRef.current + " " + interimTranscriptRef.current).trim();
+    
+    // Clear refs
+    transcriptRef.current = "";
+    interimTranscriptRef.current = "";
+    
+    return finalText;
   }, []);
 
   const resetTranscript = useCallback(() => {
@@ -170,13 +276,14 @@ const useSpeechRecognition = () => {
 
   return {
     isListening,
+    isTranscribing,
     transcript: transcript.trim(),
     interimTranscript,
     startListening,
     stopListening,
     resetTranscript,
     getFullTranscript,
-    isSupported: "webkitSpeechRecognition" in window || "SpeechRecognition" in window,
+    isSupported: true,
   };
 };
 
@@ -487,6 +594,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
 
   const {
     isListening,
+    isTranscribing,
     transcript,
     interimTranscript,
     startListening,
@@ -627,7 +735,11 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
   }, [hasPlayedIntro, interviewData.speech_text]);
 
   const handleStartSpeaking = () => {
-    if (!awaitingAnswer || isAISpeaking || isProcessing) return;
+    console.log("👆 'Start Speaking' clicked!");
+    if (!awaitingAnswer || isAISpeaking || isProcessing) {
+      console.warn("🚫 Start blocked:", { awaitingAnswer, isAISpeaking, isProcessing });
+      return;
+    }
     resetTranscript();
     startListening();
   };
@@ -635,15 +747,18 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
   const handleStopSpeaking = async () => {
     if (!isListening) return;
     
-    stopListening();
-    const answer = getFullTranscript();
+    // stopListening now returns the transcript directly
+    const answer = await stopListening();
     
-    if (!answer.trim()) return;
+    if (!answer || !answer.trim()) return;
 
     setIsProcessing(true);
     setAwaitingAnswer(false);
     addTranscript("candidate", answer);
     resetTranscript();
+
+    // Small delay to ensure user sees their transcript
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     try {
       const response = await submitInterviewAnswer(interviewId, answer);
@@ -790,10 +905,16 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
           <div className="bg-black/20 backdrop-blur-xl rounded-2xl border border-white/10 p-4 flex-shrink-0">
             <div className="flex items-center justify-center gap-4">
               {/* Start/Stop Speaking Buttons */}
+              {/* Debug log for button state */}
+              {(() => {
+                console.log("Controls State:", { awaitingAnswer, isAISpeaking, isProcessing, speechSupported });
+                return null;
+              })()}
               {!isListening ? (
                 <button
                   onClick={handleStartSpeaking}
                   disabled={!awaitingAnswer || isAISpeaking || isProcessing || !speechSupported}
+                  title={`Waiting: ${!awaitingAnswer}, AI Speaking: ${isAISpeaking}, Processing: ${isProcessing}`}
                   className={`flex items-center gap-3 px-8 py-3 rounded-xl font-semibold transition-all ${
                     awaitingAnswer && !isAISpeaking && !isProcessing && speechSupported
                       ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-500/30"
@@ -834,7 +955,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
             </div>
             
             {/* Live transcript while speaking */}
-            {isListening && (transcript || interimTranscript) && (
+            {(isListening || isTranscribing) && (transcript || interimTranscript) && (
               <div className="mt-4 bg-blue-900/50 border border-blue-400/30 rounded-xl p-4">
                 <p className="text-white text-sm font-semibold">
                   {transcript} <span className="text-gray-200">{interimTranscript}</span>

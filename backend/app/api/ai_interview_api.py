@@ -895,7 +895,6 @@ def update_recruiter_notes(
 # ═══════════════════════════════════════════════════════════════════════════════
 # TEXT TO SPEECH (Deepgram)
 # ═══════════════════════════════════════════════════════════════════════════════
-
 class TTSRequest(BaseModel):
     """Request body for TTS endpoint."""
     text: str = Field(..., min_length=1, max_length=5000, description="Text to convert to speech")
@@ -955,7 +954,3 @@ def text_to_speech_endpoint(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e),
         )
-
-
-
-

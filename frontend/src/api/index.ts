@@ -292,7 +292,7 @@ export const applyToJob = async (
 
 // Get GitHub OAuth URL
 export const getGitHubLoginUrl = (userId: number, resumeId?: number): string => {
-  const base = `http://127.0.0.1:8000/auth/github/login?user_id=${userId}`;
+  const base = `${api.defaults.baseURL}/auth/github/login?user_id=${userId}`;
   return resumeId ? `${base}&resume_id=${resumeId}` : base;
 };
 
@@ -776,6 +776,36 @@ export const textToSpeech = async (text: string): Promise<Blob> => {
     { responseType: 'blob' }
   );
   return response.data;
+};
+
+// Speech to Text - Direct call to Deepgram
+export const speechToText = async (audioBlob: Blob): Promise<string> => {
+  const apiKey = import.meta.env.VITE_DEEPGRAM_API_KEY;
+  
+  if (!apiKey) {
+    console.error("Missing Deepgram API Key");
+    // Fallback or throw
+    throw new Error("STT Configuration Error: Missing API Key");
+  }
+
+  const response = await fetch("https://api.deepgram.com/v1/listen?model=nova-2&punctuate=true&language=en", {
+    method: "POST",
+    headers: {
+      "Authorization": `Token ${apiKey}`,
+      "Content-Type": "audio/webm",
+    },
+    body: audioBlob,
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error("Deepgram API Error:", errorText);
+    throw new Error(`Deepgram API Error: ${response.status} ${response.statusText}`);
+  }
+
+  const data = await response.json();
+  const transcript = data.results?.channels?.[0]?.alternatives?.[0]?.transcript || "";
+  return transcript.trim();
 };
 
 // =====================================================
