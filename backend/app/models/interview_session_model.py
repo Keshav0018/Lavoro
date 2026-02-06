@@ -8,7 +8,7 @@ Stores the state of an AI interview session including:
 - Session status (pending, in_progress, completed)
 """
 
-from sqlalchemy import Column, Integer, String, TIMESTAMP, Text, ForeignKey, JSON
+from sqlalchemy import Column, Integer, String, TIMESTAMP, Text, ForeignKey, JSON, Float
 from sqlalchemy.sql import func
 from app.core.database import Base
 
@@ -66,6 +66,7 @@ class InterviewSession(Base):
     started_at = Column(TIMESTAMP, nullable=True)
     completed_at = Column(TIMESTAMP, nullable=True)
     updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+    final_risk_score = Column(Float, default=0)
 
     def __repr__(self):
         return f"<InterviewSession(id={self.id}, interview_id={self.interview_id}, status={self.status})>"

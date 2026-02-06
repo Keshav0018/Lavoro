@@ -21,6 +21,7 @@ from app.api.project_repo_api import router as project_repo_router
 from app.api.shortlist_api import router as shortlist_router
 from app.api.ai_interview_api import router as ai_interview_router
 from fastapi.middleware.cors import CORSMiddleware
+from app.api.interview_event import router as interview_event_router
 
 
 
@@ -61,6 +62,7 @@ app.include_router(candidate_api.router)
 app.include_router(jobs_api.router)
 app.include_router(shortlist_router)
 app.include_router(ai_interview_router)
+app.include_router(interview_event_router)
 
 
 

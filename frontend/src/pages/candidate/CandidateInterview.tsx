@@ -5,6 +5,7 @@ import {
   ArrowRight, RefreshCw, Square, LogOut, Volume2
 } from "lucide-react";
 import { startAIInterview, submitInterviewAnswer, textToSpeech, exitInterview, InterviewStartResponse, InterviewAnswerResponse } from "@/api";
+import { FaceDetector, FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TYPE DECLARATIONS FOR SPEECH RECOGNITION
@@ -591,6 +592,26 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
   const audioRef = useRef<HTMLAudioElement>(null);
   const transcriptContainerRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const faceDetectorRef = useRef<FaceDetector | null>(null);
+  const faceLandmarkerRef = useRef<FaceLandmarker | null>(null);
+  const faceDetectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastEventSentRef = useRef<number>(0); // For 10-second cooldown
+  
+  // Looking Away Detection State
+  const lookingAwayStartRef = useRef<number | null>(null);
+  const isLookingAwayActiveRef = useRef<boolean>(false);
+  
+  // Tab Switch / Visibility Detection State
+  const tabHiddenStartRef = useRef<number | null>(null);
+  const tabSwitchCountRef = useRef<number>(0);
+  const totalHiddenTimeRef = useRef<number>(0);
+  
+  // Window Blur/Focus Detection State
+  const windowBlurCountRef = useRef<number>(0);
+  const lastBlurTimeRef = useRef<number | null>(null);
+  
+  // Fullscreen Detection State
+  const wasFullscreenRef = useRef<boolean>(false);
 
   const {
     isListening,
@@ -623,6 +644,520 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
       streamRef.current?.getTracks().forEach(track => track.stop());
     };
   }, []);
+
+  // Initialize MediaPipe Face Detector and Face Landmarker
+  useEffect(() => {
+    const initFaceModels = async () => {
+      try {
+        console.log("🔍 Initializing MediaPipe Face Detector & Landmarker...");
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+        );
+        
+        // Initialize Face Detector (for face count detection)
+        const detector = await FaceDetector.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO"
+        });
+        faceDetectorRef.current = detector;
+        console.log("✅ Face Detector initialized successfully");
+        
+        // Initialize Face Landmarker (for head pose / looking away detection)
+        const landmarker = await FaceLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numFaces: 1,
+          outputFaceBlendshapes: false,
+          outputFacialTransformationMatrixes: false
+        });
+        faceLandmarkerRef.current = landmarker;
+        console.log("✅ Face Landmarker initialized successfully");
+        
+      } catch (err) {
+        console.error("❌ Failed to initialize Face Models:", err);
+      }
+    };
+
+    initFaceModels();
+
+    return () => {
+      if (faceDetectorRef.current) {
+        faceDetectorRef.current.close();
+        faceDetectorRef.current = null;
+      }
+      if (faceLandmarkerRef.current) {
+        faceLandmarkerRef.current.close();
+        faceLandmarkerRef.current = null;
+      }
+    };
+  }, []);
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // PROCTORING EVENTS: Tab Switch, Window Blur/Focus, Fullscreen Exit
+  // ═══════════════════════════════════════════════════════════════════════════════
+  useEffect(() => {
+    const TAB_HIDDEN_THRESHOLD_MS = 2000; // 2 seconds before triggering TAB_SWITCH
+    
+    // Helper to send proctoring event to backend
+    const sendProctoringEvent = async (
+      eventType: string, 
+      riskLevel: "high" | "medium" | "low" | "none",
+      metadata: Record<string, unknown>
+    ) => {
+      const riskMap = { high: "0.15", medium: "0.08", low: "0.05", none: "0" };
+      
+      try {
+        const formData = new FormData();
+        formData.append("interview_id", interviewId);
+        formData.append("event_type", eventType);
+        formData.append("timestamp", (Date.now() / 1000).toString());
+        formData.append("risk_added", riskMap[riskLevel]);
+        formData.append("metadata", JSON.stringify(metadata));
+        
+        const response = await fetch("http://127.0.0.1:8000/interview/event", {
+          method: "POST",
+          body: formData,
+          headers: {
+            "Authorization": `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        
+        if (!response.ok) {
+          console.error(`Failed to send ${eventType} event:`, await response.text());
+        }
+      } catch (err) {
+        console.error(`Error sending ${eventType} event:`, err);
+      }
+    };
+    
+    // ═══════════════════════════════════════════════════════════════════════════
+    // A) TAB_SWITCH Detection (document.hidden === true for > 2 seconds)
+    // ═══════════════════════════════════════════════════════════════════════════
+    let tabHiddenCheckInterval: NodeJS.Timeout | null = null;
+    
+    const handleVisibilityChange = () => {
+      const now = Date.now();
+      
+      if (document.hidden) {
+        // Tab became hidden - start tracking
+        tabHiddenStartRef.current = now;
+        console.log("👁️ [VISIBILITY] Tab hidden - starting timer...");
+        
+        // Check every 500ms if still hidden
+        tabHiddenCheckInterval = setInterval(() => {
+          if (document.hidden && tabHiddenStartRef.current) {
+            const hiddenDuration = Date.now() - tabHiddenStartRef.current;
+            
+            if (hiddenDuration >= TAB_HIDDEN_THRESHOLD_MS) {
+              tabSwitchCountRef.current += 1;
+              
+              console.log(`🚨 [TAB_SWITCH] Event #${tabSwitchCountRef.current} detected!`);
+              console.log(`   └─ Hidden duration: ${(hiddenDuration / 1000).toFixed(1)}s`);
+              console.log(`   └─ Total switches: ${tabSwitchCountRef.current}`);
+              console.log(`   └─ Risk: HIGH`);
+              
+              sendProctoringEvent("tab_switch", "high", {
+                switch_count: tabSwitchCountRef.current,
+                hidden_duration_ms: hiddenDuration,
+                total_hidden_time_ms: totalHiddenTimeRef.current + hiddenDuration
+              });
+              
+              // Clear interval to avoid duplicate events
+              if (tabHiddenCheckInterval) {
+                clearInterval(tabHiddenCheckInterval);
+                tabHiddenCheckInterval = null;
+              }
+            }
+          }
+        }, 500);
+        
+      } else {
+        // Tab became visible again
+        if (tabHiddenStartRef.current) {
+          const hiddenDuration = now - tabHiddenStartRef.current;
+          totalHiddenTimeRef.current += hiddenDuration;
+          
+          console.log("👁️ [VISIBILITY] Tab visible again");
+          console.log(`   └─ Was hidden for: ${(hiddenDuration / 1000).toFixed(1)}s`);
+          console.log(`   └─ Total hidden time: ${(totalHiddenTimeRef.current / 1000).toFixed(1)}s`);
+          
+          tabHiddenStartRef.current = null;
+        }
+        
+        // Clear interval
+        if (tabHiddenCheckInterval) {
+          clearInterval(tabHiddenCheckInterval);
+          tabHiddenCheckInterval = null;
+        }
+      }
+    };
+    
+    // ═══════════════════════════════════════════════════════════════════════════
+    // B) WINDOW_BLUR Detection
+    // ═══════════════════════════════════════════════════════════════════════════
+    const handleWindowBlur = () => {
+      const now = Date.now();
+      windowBlurCountRef.current += 1;
+      lastBlurTimeRef.current = now;
+      
+      console.log(`⚠️ [WINDOW_BLUR] Event #${windowBlurCountRef.current} detected!`);
+      console.log(`   └─ Timestamp: ${new Date(now).toLocaleTimeString()}`);
+      console.log(`   └─ Total blur count: ${windowBlurCountRef.current}`);
+      console.log(`   └─ Risk: MEDIUM`);
+      
+      sendProctoringEvent("window_blur", "medium", {
+        blur_count: windowBlurCountRef.current,
+        timestamp: now
+      });
+    };
+    
+    // ═══════════════════════════════════════════════════════════════════════════
+    // C) WINDOW_FOCUS Detection (for timing reset)
+    // ═══════════════════════════════════════════════════════════════════════════
+    const handleWindowFocus = () => {
+      const now = Date.now();
+      let returnTime = 0;
+      
+      if (lastBlurTimeRef.current) {
+        returnTime = now - lastBlurTimeRef.current;
+      }
+      
+      console.log(`✅ [WINDOW_FOCUS] Window focused again`);
+      console.log(`   └─ Timestamp: ${new Date(now).toLocaleTimeString()}`);
+      if (returnTime > 0) {
+        console.log(`   └─ Return time: ${(returnTime / 1000).toFixed(1)}s`);
+      }
+      console.log(`   └─ Risk: NONE (timing reset)`);
+      
+      // Send event for analytics (no risk added)
+      sendProctoringEvent("window_focus", "none", {
+        return_time_ms: returnTime,
+        timestamp: now
+      });
+      
+      // Reset blur time
+      lastBlurTimeRef.current = null;
+    };
+    
+    // ═══════════════════════════════════════════════════════════════════════════
+    // D) FULLSCREEN_EXIT Detection
+    // ═══════════════════════════════════════════════════════════════════════════
+    const handleFullscreenChange = () => {
+      const now = Date.now();
+      const isCurrentlyFullscreen = !!document.fullscreenElement;
+      
+      if (wasFullscreenRef.current && !isCurrentlyFullscreen) {
+        // Was fullscreen, now exited
+        console.log(`🚨 [FULLSCREEN_EXIT] Exited fullscreen mode!`);
+        console.log(`   └─ Timestamp: ${new Date(now).toLocaleTimeString()}`);
+        console.log(`   └─ Risk: HIGH`);
+        
+        sendProctoringEvent("fullscreen_exit", "high", {
+          timestamp: now,
+          previous_state: "fullscreen",
+          current_state: "windowed"
+        });
+      } else if (!wasFullscreenRef.current && isCurrentlyFullscreen) {
+        // Entered fullscreen
+        console.log(`✅ [FULLSCREEN] Entered fullscreen mode`);
+        console.log(`   └─ Timestamp: ${new Date(now).toLocaleTimeString()}`);
+      }
+      
+      wasFullscreenRef.current = isCurrentlyFullscreen;
+    };
+    
+    // Register event listeners
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focus", handleWindowFocus);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    
+    // Initialize fullscreen state
+    wasFullscreenRef.current = !!document.fullscreenElement;
+    
+    console.log("🔒 [PROCTORING] Event listeners initialized:");
+    console.log("   └─ TAB_SWITCH (document.hidden > 2s) → HIGH risk");
+    console.log("   └─ WINDOW_BLUR → MEDIUM risk");
+    console.log("   └─ WINDOW_FOCUS → NONE (timing reset)");
+    console.log("   └─ FULLSCREEN_EXIT → HIGH risk");
+    
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focus", handleWindowFocus);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      
+      if (tabHiddenCheckInterval) {
+        clearInterval(tabHiddenCheckInterval);
+      }
+    };
+  }, [interviewId]);
+
+  // Run face detection and looking away detection periodically
+  useEffect(() => {
+    const COOLDOWN_MS = 10000; // 10 seconds cooldown
+    const MULTI_FACE_DURATION_MS = 1500; // 1.5 seconds stability required
+    const MIN_CONFIDENCE = 0.6; // Minimum detection confidence
+    const MIN_FACE_AREA_RATIO = 0.15; // Face must be at least 15% of largest face
+    
+    // Looking Away Detection Constants
+    const LOOKING_AWAY_TIME_MS = 3500; // 3.5 seconds sustained before triggering event
+    const YAW_THRESHOLD = 15; // degrees - tolerance zone is -15° to +15°
+    
+    let multiFaceStartTime: number | null = null;
+    let noFaceStartTime: number | null = null;
+    
+    // Helper function to calculate head yaw (left/right rotation) from face landmarks
+    const calculateHeadYaw = (landmarks: { x: number; y: number; z: number }[]): number => {
+      // Key landmarks for yaw estimation:
+      // Nose tip: index 1
+      // Left eye outer: index 33
+      // Right eye outer: index 263
+      // Face center: index 168 (bridge of nose)
+      
+      if (landmarks.length < 468) return 0; // Not enough landmarks
+      
+      const noseTip = landmarks[1];
+      const leftEyeOuter = landmarks[33];
+      const rightEyeOuter = landmarks[263];
+      
+      // Calculate midpoint between eyes
+      const eyesMidpointX = (leftEyeOuter.x + rightEyeOuter.x) / 2;
+      
+      // Nose offset from eyes midpoint indicates yaw
+      // Positive = looking left, Negative = looking right (from camera's perspective)
+      const noseOffset = noseTip.x - eyesMidpointX;
+      
+      // Eye distance for normalization
+      const eyeDistance = Math.abs(rightEyeOuter.x - leftEyeOuter.x);
+      
+      // Convert to approximate degrees (empirical conversion factor)
+      // When nose offset equals ~40% of eye distance, head is roughly at 45 degrees
+      const normalizedOffset = noseOffset / (eyeDistance || 0.1);
+      const yawDegrees = normalizedOffset * 112.5; // Scale factor: 0.4 offset = 45 degrees
+      
+      return yawDegrees;
+    };
+    
+    // Helper to capture frame from video as blob
+    const captureFrame = async (): Promise<Blob | null> => {
+      if (!videoRef.current) return null;
+      
+      const canvas = document.createElement("canvas");
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      
+      ctx.drawImage(videoRef.current, 0, 0);
+      
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.8);
+      });
+    };
+    
+    // Send event to backend
+    const sendFaceEvent = async (eventType: string, faceCount: number, extraData?: { yaw?: number }) => {
+      const now = Date.now();
+      
+      // Check cooldown
+      if (now - lastEventSentRef.current < COOLDOWN_MS) {
+        console.log(`⏳ Cooldown active, skipping event (${Math.ceil((COOLDOWN_MS - (now - lastEventSentRef.current)) / 1000)}s remaining)`);
+        return;
+      }
+      
+      try {
+        const imageBlob = await captureFrame();
+        if (!imageBlob) {
+          console.warn("Failed to capture frame");
+          return;
+        }
+        
+        // Determine risk based on event type
+        let riskAdded = "0.05"; // Default
+        if (eventType === "multiple_faces") riskAdded = "0.1";
+        else if (eventType === "looking_away") riskAdded = "0.08";
+        else if (eventType === "no_face") riskAdded = "0.05";
+        
+        const formData = new FormData();
+        formData.append("interview_id", interviewId);
+        formData.append("event_type", eventType);
+        formData.append("timestamp", (now / 1000).toString());
+        formData.append("risk_added", riskAdded);
+        formData.append("image", imageBlob, `${eventType}_${now}.jpg`);
+        
+        // Add extra metadata if available
+        if (extraData?.yaw !== undefined) {
+          formData.append("metadata", JSON.stringify({ head_yaw: extraData.yaw.toFixed(1) }));
+        }
+        
+        const response = await fetch("http://127.0.0.1:8000/interview/event", {
+          method: "POST",
+          body: formData,
+          headers: {
+            "Authorization": `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        
+        if (response.ok) {
+          console.log(`📤 Event sent: ${eventType}${extraData?.yaw ? ` (yaw: ${extraData.yaw.toFixed(1)}°)` : ` (${faceCount} faces)`}`);
+          lastEventSentRef.current = now;
+        } else {
+          console.error("Failed to send event:", await response.text());
+        }
+      } catch (err) {
+        console.error("Error sending face event:", err);
+      }
+    };
+    
+    const runFaceDetection = () => {
+      if (!faceDetectorRef.current || !videoRef.current) return;
+      if (videoRef.current.readyState < 2) return; // Video not ready yet
+
+      const now = Date.now();
+      const timestamp = performance.now();
+
+      try {
+        const detections = faceDetectorRef.current.detectForVideo(
+          videoRef.current,
+          timestamp
+        );
+        
+        // ═══════════════════════════════════════════════════════════════════
+        // FILTER 1: Confidence Threshold (ignore weak detections like hands)
+        // ═══════════════════════════════════════════════════════════════════
+        const confidentDetections = detections.detections.filter((detection) => {
+          // MediaPipe uses categories[0].score for confidence
+          const confidence = detection.categories?.[0]?.score ?? 0;
+          return confidence >= MIN_CONFIDENCE;
+        });
+        
+        // ═══════════════════════════════════════════════════════════════════
+        // FILTER 2: Minimum Face Size (ignore small faces in background)
+        // ═══════════════════════════════════════════════════════════════════
+        let validFaces = confidentDetections;
+        
+        if (confidentDetections.length > 0) {
+          // Calculate area for each face
+          const facesWithArea = confidentDetections.map((detection) => {
+            const box = detection.boundingBox;
+            const area = (box?.width ?? 0) * (box?.height ?? 0);
+            return { detection, area };
+          });
+          
+          // Find largest face
+          const largestFaceArea = Math.max(...facesWithArea.map(f => f.area));
+          
+          // Filter: keep only faces >= 15% of largest face area
+          validFaces = facesWithArea
+            .filter(f => f.area >= largestFaceArea * MIN_FACE_AREA_RATIO)
+            .map(f => f.detection);
+        }
+        
+        const validFaceCount = validFaces.length;
+        
+        // ═══════════════════════════════════════════════════════════════════
+        // FILTER 3: Time Stability (require sustained detection)
+        // ═══════════════════════════════════════════════════════════════════
+        
+        if (validFaceCount === 0) {
+          // No face detected - use time stability
+          multiFaceStartTime = null; // Reset multi-face timer
+          // Reset looking away detection when no face
+          lookingAwayStartRef.current = null;
+          isLookingAwayActiveRef.current = false;
+          
+          if (noFaceStartTime === null) {
+            noFaceStartTime = now;
+          } else if (now - noFaceStartTime >= MULTI_FACE_DURATION_MS) {
+            console.warn("⚠️ NO FACE DETECTED - Candidate may have left the frame");
+            sendFaceEvent("no_face", 0);
+            noFaceStartTime = now; // Reset to avoid spamming (cooldown will also help)
+          }
+        } else if (validFaceCount > 1) {
+          // Multiple faces - use time stability
+          noFaceStartTime = null; // Reset no-face timer
+          // Reset looking away detection when multiple faces
+          lookingAwayStartRef.current = null;
+          isLookingAwayActiveRef.current = false;
+          
+          if (multiFaceStartTime === null) {
+            multiFaceStartTime = now;
+            console.log(`👀 Multiple faces detected (${validFaceCount}), waiting for stability...`);
+          } else if (now - multiFaceStartTime >= MULTI_FACE_DURATION_MS) {
+            console.warn(`⚠️ MULTIPLE FACES CONFIRMED (${validFaceCount}) - Sustained for ${MULTI_FACE_DURATION_MS}ms`);
+            sendFaceEvent("multiple_faces", validFaceCount);
+            multiFaceStartTime = now; // Reset to avoid spamming
+          }
+        } else {
+          // Single face (normal) - reset both timers
+          multiFaceStartTime = null;
+          noFaceStartTime = null;
+          
+          // ═══════════════════════════════════════════════════════════════════
+          // LOOKING AWAY DETECTION (only when single face detected)
+          // ═══════════════════════════════════════════════════════════════════
+          if (faceLandmarkerRef.current) {
+            try {
+              const landmarkResult = faceLandmarkerRef.current.detectForVideo(
+                videoRef.current!,
+                timestamp
+              );
+              
+              if (landmarkResult.faceLandmarks && landmarkResult.faceLandmarks.length > 0) {
+                const landmarks = landmarkResult.faceLandmarks[0];
+                const headYaw = calculateHeadYaw(landmarks);
+                
+                // Check if head is turned beyond threshold (outside center tolerance zone)
+                const lookingAwayNow = Math.abs(headYaw) > YAW_THRESHOLD;
+                
+                if (lookingAwayNow) {
+                  // Start tracking if not already
+                  if (lookingAwayStartRef.current === null) {
+                    lookingAwayStartRef.current = now;
+                  }
+                  
+                  // Check if sustained for required duration AND not already active
+                  if (
+                    now - lookingAwayStartRef.current > LOOKING_AWAY_TIME_MS &&
+                    !isLookingAwayActiveRef.current
+                  ) {
+                    console.warn(`⚠️ LOOKING_AWAY detected (yaw: ${headYaw.toFixed(1)}°) - Sustained for ${LOOKING_AWAY_TIME_MS}ms`);
+                    sendFaceEvent("looking_away", 1, { yaw: headYaw });
+                    isLookingAwayActiveRef.current = true;
+                  }
+                } else {
+                  // Looking forward again - reset tracking
+                  lookingAwayStartRef.current = null;
+                  isLookingAwayActiveRef.current = false;
+                }
+              }
+            } catch (landmarkErr) {
+              // Silently ignore landmark detection errors
+            }
+          }
+        }
+      } catch (err) {
+        // Silently ignore detection errors (can happen during video state changes)
+      }
+    };
+
+    // Run detection every 500ms for better stability detection
+    faceDetectionIntervalRef.current = setInterval(runFaceDetection, 500);
+
+    return () => {
+      if (faceDetectionIntervalRef.current) {
+        clearInterval(faceDetectionIntervalRef.current);
+        faceDetectionIntervalRef.current = null;
+      }
+    };
+  }, [interviewId]);
 
   // Streaming text state
   const [streamingText, setStreamingText] = useState<string>("");
@@ -953,7 +1488,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
               {/* Start/Stop Speaking Buttons */}
               {/* Debug log for button state */}
               {(() => {
-                console.log("Controls State:", { awaitingAnswer, isAISpeaking, isProcessing, speechSupported });
+                // console.log("Controls State:", { awaitingAnswer, isAISpeaking, isProcessing, speechSupported });
                 return null;
               })()}
               {!isListening ? (
