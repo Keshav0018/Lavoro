@@ -768,6 +768,24 @@ export const getEligibleInterviewJobs = async (): Promise<EligibleInterviewJob[]
   return response.data.jobs;
 };
 
+// Exit Interview Early
+export interface ExitInterviewResponse {
+  message: string;
+  interview_id: string;
+  status: string;
+  completed_at: string;
+  questions_answered: number;
+  total_questions: number;
+  questions_skipped: number;
+}
+
+export const exitInterview = async (interviewId: string): Promise<ExitInterviewResponse> => {
+  const response = await api.post<ExitInterviewResponse>(
+    `/ai-interview/session/${interviewId}/exit`
+  );
+  return response.data;
+};
+
 // Text to Speech - returns audio blob
 export const textToSpeech = async (text: string): Promise<Blob> => {
   const response = await api.post(

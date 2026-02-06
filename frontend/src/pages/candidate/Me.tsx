@@ -14,11 +14,19 @@ import {
 import { getMyApplications, checkGitHubStatus, MyApplication } from "@/api";
 import { useToast } from "@/hooks/use-toast";
 
-type ApplicationStatus = "applied" | "shortlisted" | "ai_interview_done" | "interview_completed" | "rejected" | "hired";
+type ApplicationStatus = 
+  | "applied" 
+  | "shortlisted" 
+  | "ai_interview_done" 
+  | "interview_completed" 
+  | "rejected" 
+  | "hired"
+  | "resume shortlisted for ai interview";
 
-const statusConfig: Record<ApplicationStatus, { label: string; color: string; bgColor: string }> = {
+const statusConfig: Record<string, { label: string; color: string; bgColor: string }> = {
   applied: { label: "Applied", color: "text-yellow-700", bgColor: "bg-yellow-100" },
-  shortlisted: { label: "Shortlisted", color: "text-emerald-700", bgColor: "bg-emerald-100" },
+  shortlisted: { label: "Selected for AI Interview", color: "text-emerald-700", bgColor: "bg-emerald-100" },
+  "resume shortlisted for ai interview": { label: "Selected for AI Interview", color: "text-emerald-700", bgColor: "bg-emerald-100" },
   ai_interview_done: { label: "AI Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100" },
   interview_completed: { label: "Interview Completed", color: "text-indigo-700", bgColor: "bg-indigo-100" },
   rejected: { label: "Rejected", color: "text-red-700", bgColor: "bg-red-100" },
@@ -193,7 +201,7 @@ export default function Me() {
 
                       {/* Action */}
                       <div className="ml-16 md:ml-0">
-                        {app.status === "shortlisted" ? (
+                        {(app.status === "shortlisted" || app.status === "resume shortlisted for ai interview") ? (
                           <Link
                             to={`/interview/${app.application_id}`}
                             className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors text-sm"

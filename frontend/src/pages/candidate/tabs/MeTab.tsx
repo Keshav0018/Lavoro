@@ -5,20 +5,18 @@ import {
   CheckCircle, 
   Loader2, 
   ExternalLink,
-  Video,
-  Play,
-  Clock,
-  CheckCircle2
+  Play
 } from "lucide-react";
-import { getMyApplications, checkGitHubStatus, getEligibleInterviewJobs, MyApplication, EligibleInterviewJob } from "@/api";
+import { getMyApplications, checkGitHubStatus, MyApplication } from "@/api";
 import { useToast } from "@/hooks/use-toast";
 
-type ApplicationStatus = "applied" | "shortlisted" | "resume shortlisted for ai interview" | "interview_completed" | "rejected" | "hired";
+type ApplicationStatus = "applied" | "shortlisted" | "resume shortlisted for ai interview" | "ai_interview_done" | "interview_completed" | "rejected" | "hired";
 
-const statusConfig: Record<ApplicationStatus, { label: string; color: string; bgColor: string; borderColor: string }> = {
+const statusConfig: Record<string, { label: string; color: string; bgColor: string; borderColor: string }> = {
   applied: { label: "Applied", color: "text-yellow-700", bgColor: "bg-yellow-50", borderColor: "border-yellow-200" },
-  shortlisted: { label: "Shortlisted", color: "text-emerald-700", bgColor: "bg-emerald-100", borderColor: "border-emerald-300" },
+  shortlisted: { label: "Selected for AI Interview", color: "text-emerald-700", bgColor: "bg-emerald-100", borderColor: "border-emerald-300" },
   "resume shortlisted for ai interview": { label: "Selected for AI Interview", color: "text-teal-700", bgColor: "bg-teal-50", borderColor: "border-teal-200" },
+  ai_interview_done: { label: "AI Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100", borderColor: "border-blue-300" },
   interview_completed: { label: "Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100", borderColor: "border-blue-300" },
   rejected: { label: "Rejected", color: "text-red-600", bgColor: "bg-red-50", borderColor: "border-red-200" },
   hired: { label: "Hired", color: "text-emerald-600", bgColor: "bg-emerald-50", borderColor: "border-emerald-300" },
@@ -28,9 +26,7 @@ export default function MeTab() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [applications, setApplications] = useState<MyApplication[]>([]);
-  const [eligibleInterviews, setEligibleInterviews] = useState<EligibleInterviewJob[]>([]);
   const [loading, setLoading] = useState(true);
-  const [interviewsLoading, setInterviewsLoading] = useState(true);
   const [isGithubConnected, setIsGithubConnected] = useState(false);
   const [githubUsername, setGithubUsername] = useState<string | null>(null);
   const [githubLoading, setGithubLoading] = useState(true);
@@ -50,15 +46,6 @@ export default function MeTab() {
         setLoading(false);
       }
 
-      // Fetch eligible interviews
-      try {
-        const interviews = await getEligibleInterviewJobs();
-        setEligibleInterviews(interviews);
-      } catch (error) {
-        console.error("Failed to load eligible interviews:", error);
-      } finally {
-        setInterviewsLoading(false);
-      }
 
       // Check GitHub status
       try {
@@ -85,69 +72,6 @@ export default function MeTab() {
         <p className="text-white/70">Track your application status</p>
       </div>
 
-      {/* Eligible AI Interviews Section */}
-      {eligibleInterviews.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-            <Video className="w-5 h-5 text-emerald-400" />
-            AI Interviews
-          </h2>
-          <div className="grid gap-4">
-            {eligibleInterviews.map((interview) => (
-              <div 
-                key={interview.job_id}
-                className="glass-card p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                    interview.interview_status === "completed" 
-                      ? "bg-emerald-500/20" 
-                      : interview.interview_status === "in_progress"
-                      ? "bg-yellow-500/20"
-                      : "bg-blue-500/20"
-                  }`}>
-                    {interview.interview_status === "completed" ? (
-                      <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-                    ) : interview.interview_status === "in_progress" ? (
-                      <Clock className="w-6 h-6 text-yellow-500" />
-                    ) : (
-                      <Video className="w-6 h-6 text-blue-500" />
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-card-foreground">{interview.job_title}</h3>
-                    <p className="text-sm text-muted-foreground">{interview.company_name}</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-3">
-                  {interview.interview_status === "completed" ? (
-                    <span className="px-4 py-2 bg-emerald-500/10 text-emerald-600 rounded-lg text-sm font-medium">
-                      Interview Completed
-                    </span>
-                  ) : interview.interview_status === "in_progress" ? (
-                    <button
-                      onClick={() => navigate(`/candidate/interview/${interview.job_id}`)}
-                      className="flex items-center gap-2 px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-medium transition-colors text-sm"
-                    >
-                      <Play className="w-4 h-4" />
-                      Resume Interview
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => navigate(`/candidate/interview/${interview.job_id}`)}
-                      className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-semibold transition-all shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40"
-                    >
-                      <Play className="w-5 h-5" />
-                      Start Interview
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Applications Table */}
       <div className="glass-card overflow-hidden mb-8">

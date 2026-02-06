@@ -4,6 +4,7 @@ AI Interview API
 Endpoints:
 - POST   /ai-interview/start/{job_id}                      - Start interview
 - POST   /ai-interview/session/{interview_id}/answer       - Submit answer, get next question
+- POST   /ai-interview/session/{interview_id}/exit         - Exit interview early (fills remaining with empty answers)
 - GET    /ai-interview/session/{interview_id}              - Get session details
 - GET    /ai-interview/candidates/{job_id}                 - Get eligible candidates
 - PATCH  /ai-interview/session/{interview_id}/start        - Mark session started
@@ -890,6 +891,98 @@ def update_recruiter_notes(
     db.commit()
     
     return {"message": "Notes updated", "interview_id": interview_id}
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# EXIT INTERVIEW (CANDIDATE)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@router.post("/session/{interview_id}/exit")
+def exit_interview(
+    interview_id: str,
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user),
+):
+    """
+    Exit the interview early (candidate only).
+    
+    This endpoint:
+    1. Marks the interview session as "completed"
+    2. Fills all remaining unanswered questions with empty answers
+    3. Updates the job application status to "ai_interview_done"
+    4. Generates the interview result with partial answers
+    
+    Use this when a candidate wants to exit the interview before completing all questions.
+    """
+    # ── 1. load & authorize ────────────────────────────────────────────────
+    session = _load_and_authorize_session(interview_id, db, current)
+    
+    if session.status == "completed":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This interview has already been completed",
+        )
+    
+    # ── 2. Get the interview plan to see all questions ─────────────────────
+    state = _restore_state(session)
+    all_questions = state.get("questions", [])
+    current_responses = list(session.responses or [])
+    
+    # ── 3. Fill remaining questions with empty answers ─────────────────────
+    # Get the number of questions already answered
+    answered_count = len(current_responses)
+    total_questions = len(all_questions)
+    
+    # For each unanswered question, add an empty response
+    for i in range(answered_count, total_questions):
+        question = all_questions[i]
+        current_responses.append({
+            "question": question.get("text", ""),
+            "answer": "",
+            "evaluation": {
+                "question_type": question.get("round", "unknown"),
+                "score": 0,
+                "max_score": 10,
+                "feedback": "Question not answered - candidate exited interview early",
+                "strengths": [],
+                "improvements": ["Question was not answered"],
+            },
+            "round": question.get("round", "unknown"),
+            "answered_at": datetime.utcnow().isoformat(),
+        })
+    
+    # ── 4. Update session with all responses ───────────────────────────────
+    session.responses = current_responses
+    session.status = "completed"
+    session.completed_at = datetime.utcnow()
+    
+    # ── 5. Generate and save detailed report ───────────────────────────────
+    _save_interview_result(db, session)
+    
+    # ── 6. Update job application status to "ai_interview_done" ────────────
+    job_application = (
+        db.query(JobApplication)
+        .filter(
+            JobApplication.candidate_id == session.candidate_id,
+            JobApplication.job_id == session.job_id,
+        )
+        .first()
+    )
+    if job_application:
+        job_application.status = "ai_interview_done"
+    
+    db.commit()
+    
+    # ── 7. Return success response ──────────────────────────────────────────
+    return {
+        "message": "Interview exited successfully",
+        "interview_id": interview_id,
+        "status": "completed",
+        "completed_at": session.completed_at,
+        "questions_answered": answered_count,
+        "total_questions": total_questions,
+        "questions_skipped": total_questions - answered_count,
+    }
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

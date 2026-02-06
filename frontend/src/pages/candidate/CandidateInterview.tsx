@@ -4,7 +4,7 @@ import {
   Mic, MicOff, Video, VideoOff, AlertCircle, CheckCircle2, Loader2,
   ArrowRight, RefreshCw, Square, LogOut, Volume2
 } from "lucide-react";
-import { startAIInterview, submitInterviewAnswer, textToSpeech, InterviewStartResponse, InterviewAnswerResponse } from "@/api";
+import { startAIInterview, submitInterviewAnswer, textToSpeech, exitInterview, InterviewStartResponse, InterviewAnswerResponse } from "@/api";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TYPE DECLARATIONS FOR SPEECH RECOGNITION
@@ -786,10 +786,42 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
     setIsProcessing(false);
   };
 
-  const handleEndInterview = () => {
-    stopListening();
-    streamRef.current?.getTracks().forEach(track => track.stop());
-    onEnd();
+  const handleEndInterview = async () => {
+    // Confirm before exiting
+    const confirmed = window.confirm(
+      'Are you sure you want to exit the interview?\n\n' +
+      'This will mark the interview as complete and fill all remaining questions with empty answers. ' +
+      'This action cannot be undone.'
+    );
+    
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      
+      // Stop any active listening/recording
+      if (isListening) {
+        await stopListening();
+      }
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      
+      // Call the exit interview endpoint
+      console.log('Exiting interview:', interviewId);
+      const result = await exitInterview(interviewId);
+      console.log('Interview exited successfully:', result);
+      
+      // Mark as complete with the exit result
+      onComplete({ interview_complete: true });
+    } catch (error) {
+      console.error('Failed to exit interview:', error);
+      // Show error but still navigate away
+      alert('There was an issue exiting the interview, but you will be redirected.');
+      onEnd();
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const formatTime = (date: Date) => {
@@ -820,10 +852,24 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
           
           <button
             onClick={handleEndInterview}
-            className="flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/20 transition-all"
+            disabled={isProcessing}
+            className={`flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/30 text-red-400 rounded-lg transition-all ${
+              isProcessing 
+                ? 'opacity-50 cursor-not-allowed' 
+                : 'hover:bg-red-500/20'
+            }`}
           >
-            <LogOut className="w-4 h-4" />
-            <span className="text-sm font-medium">End Interview</span>
+            {isProcessing ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span className="text-sm font-medium">Exiting...</span>
+              </>
+            ) : (
+              <>
+                <LogOut className="w-4 h-4" />
+                <span className="text-sm font-medium">End Interview</span>
+              </>
+            )}
           </button>
         </div>
       </header>

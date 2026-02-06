@@ -368,6 +368,8 @@ def get_eligible_interviews(
             )
             .first()
         )
+
+        print("existing_session", existing_session)
         
         jobs.append({
             "job_id": job.id,
