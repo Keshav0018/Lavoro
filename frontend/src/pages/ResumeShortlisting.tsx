@@ -669,36 +669,63 @@ const ResumeShortlisting = () => {
                 <p className="text-xs text-gray-500 mt-3 text-center">{getScoreLabel(scores.final).description}</p>
               </section>
 
-              {/* Manual Review Actions */}
-              <section className="glass-section rounded-md p-5 shadow-sm bg-white/50 border border-emerald-100/50">
-                  <h3 className="text-sm font-semibold text-gray-700 mb-3">Action Required</h3>
-                  <div className="flex gap-3">
-                      <button
-                          onClick={() => handleManualReview("proceed")}
-                          disabled={reviewingCandidateId === selectedCandidate.resume_id}
-                          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 disabled:opacity-70 disabled:cursor-wait"
-                      >
-                          {reviewingCandidateId === selectedCandidate.resume_id ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                              <CheckCircle className="w-5 h-5" />
-                          )}
-                          Shortlist for AI Interview
-                      </button>
-                      <button
-                          onClick={() => handleManualReview("reject")}
-                          disabled={reviewingCandidateId === selectedCandidate.resume_id}
-                          className="flex-1 bg-white border border-red-200 text-red-600 hover:bg-red-50 font-medium py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-wait"
-                      >
-                           {reviewingCandidateId === selectedCandidate.resume_id ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                              <XCircle className="w-5 h-5" />
-                          )}
-                          Reject Candidate
-                      </button>
-                  </div>
-              </section>
+              {/* Manual Review Actions - Only show for manual_review decision */}
+              {scores.decision.toLowerCase().includes("manual") || scores.decision.toLowerCase().includes("review") ? (
+                <section className="glass-section rounded-md p-5 shadow-sm bg-white/50 border border-emerald-100/50">
+                    <h3 className="text-sm font-semibold text-gray-700 mb-3">Manual Review Required</h3>
+                    <div className="flex gap-3">
+                        <button
+                            onClick={() => handleManualReview("proceed")}
+                            disabled={reviewingCandidateId === selectedCandidate.resume_id}
+                            className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 disabled:opacity-70 disabled:cursor-wait"
+                        >
+                            {reviewingCandidateId === selectedCandidate.resume_id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                                <CheckCircle className="w-5 h-5" />
+                            )}
+                            Shortlist for AI Interview
+                        </button>
+                        <button
+                            onClick={() => handleManualReview("reject")}
+                            disabled={reviewingCandidateId === selectedCandidate.resume_id}
+                            className="flex-1 bg-white border border-red-200 text-red-600 hover:bg-red-50 font-medium py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-wait"
+                        >
+                            {reviewingCandidateId === selectedCandidate.resume_id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                                <XCircle className="w-5 h-5" />
+                            )}
+                            Reject Candidate
+                        </button>
+                    </div>
+                </section>
+              ) : (
+                <section className="glass-section rounded-md p-5 shadow-sm bg-white/50 border border-gray-100/50">
+                    <h3 className="text-sm font-semibold text-gray-700 mb-2">Decision Status</h3>
+                    <div className={`flex items-center gap-2 px-4 py-3 rounded-lg border-2 ${
+                      scores.decision.toLowerCase().includes("ai_interview") || scores.decision.toLowerCase().includes("interview")
+                        ? "bg-emerald-50 border-emerald-200"
+                        : "bg-red-50 border-red-200"
+                    }`}>
+                      {scores.decision.toLowerCase().includes("ai_interview") || scores.decision.toLowerCase().includes("interview") ? (
+                        <>
+                          <CheckCircle className="w-5 h-5 text-emerald-600" />
+                          <p className="text-sm font-medium text-emerald-700">
+                            Automatically shortlisted for AI Interview
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <XCircle className="w-5 h-5 text-red-600" />
+                          <p className="text-sm font-medium text-red-700">
+                            Automatically rejected - Does not meet requirements
+                          </p>
+                        </>
+                      )}
+                    </div>
+                </section>
+              )}
 
               {/* Score Breakdown Cards - Glassmorphic */}
               <section>
