@@ -61,6 +61,7 @@ from app.services.ai_interview.prompts.human_prompts import (
     MINIMAL_STUCK_RESPONSES,
     VALIDATION_BEFORE_HINT,
     CONFIDENCE_CLOSURES,
+    NEUTRAL_ACKNOWLEDGEMENTS,
 )
 
 logger = logging.getLogger(__name__)
@@ -481,6 +482,10 @@ def handle_ask_clarification(state: InterviewState) -> InterviewState:
 def handle_next_question(state: InterviewState) -> InterviewState:
     """
     Advance to next question. Handles round transitions and wrap-up trigger.
+    
+    CRITICAL: When candidate is stuck (is_skipping=True), we IMMEDIATELY use
+    GRACEFUL_SKIP_PHRASES + SKIP_QUESTION_TRANSITIONS without any positive
+    acknowledgements or LLM-generated transitions.
     """
     config = state["config"]
     current_round = state["current_round"]
@@ -540,9 +545,19 @@ def handle_next_question(state: InterviewState) -> InterviewState:
     is_first_question = prev_question is None or prev_question == ""
     is_skipping = prev_answer and _is_candidate_stuck(prev_answer)
     is_round_transition = bool(transition_prefix)
+    last_score = state.get("last_score", 5)
 
-    # Build speech text
-    if is_first_question and prev_answer:
+    # =========================================================================
+    # HARD GUARD: If candidate is SKIPPING, use graceful skip IMMEDIATELY
+    # DO NOT generate acknowledgements, confidence closures, or LLM transitions
+    # =========================================================================
+    if is_skipping and not is_first_question and not is_round_transition:
+        # Graceful skip - no positive acknowledgement, no LLM call
+        graceful_skip = random.choice(GRACEFUL_SKIP_PHRASES) + " "
+        template = random.choice(SKIP_QUESTION_TRANSITIONS)
+        speech_text = graceful_skip + template.format(question=next_question_text)
+
+    elif is_first_question and prev_answer:
         # First question after self-intro
         prompt = FIRST_QUESTION_AFTER_INTRO_PROMPT.format(
             self_intro=prev_answer,
@@ -551,7 +566,7 @@ def handle_next_question(state: InterviewState) -> InterviewState:
         speech_text = generate_llm_response(prompt)
 
     elif is_round_transition:
-        # Round transition
+        # Round transition - check if was stuck for appropriate tone
         from_round = ROUND_ORDER[ROUND_ORDER.index(current_round) - 1] if ROUND_ORDER.index(current_round) > 0 else "technical"
         prompt = ROUND_TRANSITION_PROMPT.format(
             current_round=from_round,
@@ -562,19 +577,20 @@ def handle_next_question(state: InterviewState) -> InterviewState:
         transition_speech = generate_llm_response(prompt)
         speech_text = transition_speech + " " + next_question_text
 
-    elif is_skipping:
-        # Graceful skip
-        graceful_skip = random.choice(GRACEFUL_SKIP_PHRASES) + " "
-        template = random.choice(SKIP_QUESTION_TRANSITIONS)
-        speech_text = graceful_skip + template.format(question=next_question_text)
-
     elif prev_question and prev_answer:
         # Normal transition with context-aware acknowledgement
-        # Add confidence closure for good answers
-        last_score = state.get("last_score", 5)
-        if last_score and last_score >= 7:
+        # =========================================================================
+        # CONFIDENCE_CLOSURES: ONLY when score >= 7 AND NOT skipping
+        # NEUTRAL_ACKNOWLEDGEMENTS: For low-score or vague answers
+        # =========================================================================
+        if last_score and last_score >= 7 and not is_skipping:
+            # Good answer - use confidence closure
             closure = random.choice(CONFIDENCE_CLOSURES) + " "
+        elif last_score and last_score < 5:
+            # Weak answer - use neutral acknowledgement (no praise)
+            closure = random.choice(NEUTRAL_ACKNOWLEDGEMENTS) + " "
         else:
+            # Medium answer - no special closure
             closure = ""
             
         prompt = ASK_QUESTION_PROMPT.format(
@@ -612,6 +628,7 @@ def handle_next_question(state: InterviewState) -> InterviewState:
         "output_final_report": None,
         "interview_complete": False,
     }
+
 
 
 def handle_wrap_up(state: InterviewState) -> InterviewState:

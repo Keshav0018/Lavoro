@@ -137,7 +137,21 @@ STUCK_INDICATORS = [
     "never worked",
     "no experience",
     "no clue",
+    "not aware",
+    "not familiar with",
+    "sorry",
+    "dont know",
+    "not have",
+    "dont have",
+    "don't not"
+    "have not",
+    "did not",
+    "am not",
+    "can't recollect",
+    "forgot",
+    "have forgotten"
     
+
     # Skip/move on requests
     "next question",
     "skip this",
@@ -188,11 +202,21 @@ CONFUSED_INDICATORS = [
     "not following",
 ]
 
-# Confidence-boosting closures for good answers
+# Confidence-boosting closures for good answers (score >= 7 AND NOT skipping)
 CONFIDENCE_CLOSURES = [
     "That's enough to show you understand how it works.",
     "Yeah, that's the key insight right there.",
     "That's exactly what matters in practice.",
     "That's the main thing — you've got it.",
     "That's solid — that's what I was looking for.",
+]
+
+# Neutral acknowledgements for low-score or vague answers (never praises weak attempts)
+NEUTRAL_ACKNOWLEDGEMENTS = [
+    "Okay, noted.",
+    "Alright, let's move on.",
+    "Got it.",
+    "Okay, thanks.",
+    "Alright.",
+    "Okay, understood.",
 ]

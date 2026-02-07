@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
+import {
   Mic, MicOff, Video, VideoOff, AlertCircle, CheckCircle2, Loader2,
   ArrowRight, RefreshCw, Square, LogOut, Volume2
 } from "lucide-react";
@@ -96,7 +96,7 @@ const useSpeechRecognition = () => {
     recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
       let interim = "";
       let final = "";
-      
+
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         if (result.isFinal) {
@@ -105,7 +105,7 @@ const useSpeechRecognition = () => {
           interim += result[0].transcript;
         }
       }
-      
+
       if (final) {
         setTranscript(prev => prev + " " + final);
       }
@@ -212,7 +212,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
       // Request audio
       const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       setMicPermission("granted");
-      
+
       // Setup audio analyzer for mic level
       audioContextRef.current = new AudioContext();
       const source = audioContextRef.current.createMediaStreamSource(audioStream);
@@ -261,7 +261,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
       };
       checkLevel();
     }
-    
+
     return () => {
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
@@ -271,7 +271,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
 
   useEffect(() => {
     requestPermissions();
-    
+
     return () => {
       streamRef.current?.getTracks().forEach(track => track.stop());
       audioContextRef.current?.close();
@@ -320,8 +320,8 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
                 <Loader2 className="w-5 h-5 text-muted-foreground animate-spin" />
               )}
               <span className="text-sm text-card-foreground">
-                {videoPermission === "granted" ? "Camera connected" : 
-                 videoPermission === "denied" ? "Camera access denied" : "Checking camera..."}
+                {videoPermission === "granted" ? "Camera connected" :
+                  videoPermission === "denied" ? "Camera access denied" : "Checking camera..."}
               </span>
             </div>
           </div>
@@ -329,31 +329,29 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
           {/* Microphone Test */}
           <div className="space-y-4">
             <div className="aspect-video bg-black/10 rounded-xl flex flex-col items-center justify-center p-6">
-              <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-4 transition-all ${
-                isTestingMic ? "bg-emerald-500/20 animate-pulse" : "bg-muted/50"
-              }`}>
+              <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-4 transition-all ${isTestingMic ? "bg-emerald-500/20 animate-pulse" : "bg-muted/50"
+                }`}>
                 {micPermission === "granted" ? (
                   <Mic className={`w-10 h-10 ${isTestingMic ? "text-emerald-500" : "text-muted-foreground"}`} />
                 ) : (
                   <MicOff className="w-10 h-10 text-muted-foreground" />
                 )}
               </div>
-              
+
               <div className="w-full h-3 bg-muted/30 rounded-full overflow-hidden">
-                <div 
+                <div
                   className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all duration-100"
                   style={{ width: `${micLevel}%` }}
                 />
               </div>
-              
+
               {micPermission === "granted" && (
                 <button
                   onClick={testMicrophone}
-                  className={`mt-4 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isTestingMic 
+                  className={`mt-4 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${isTestingMic
                       ? "bg-red-500/10 text-red-600 hover:bg-red-500/20"
                       : "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
-                  }`}
+                    }`}
                 >
                   {isTestingMic ? "Stop Test" : "Test Microphone"}
                 </button>
@@ -368,8 +366,8 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
                 <Loader2 className="w-5 h-5 text-muted-foreground animate-spin" />
               )}
               <span className="text-sm text-card-foreground">
-                {micPermission === "granted" ? "Microphone connected" : 
-                 micPermission === "denied" ? "Microphone access denied" : "Checking microphone..."}
+                {micPermission === "granted" ? "Microphone connected" :
+                  micPermission === "denied" ? "Microphone access denied" : "Checking microphone..."}
               </span>
             </div>
           </div>
@@ -392,11 +390,10 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
         <button
           onClick={onComplete}
           disabled={!canProceed}
-          className={`w-full py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 transition-all ${
-            canProceed 
-              ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-500/25" 
+          className={`w-full py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 transition-all ${canProceed
+              ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-500/25"
               : "bg-muted text-muted-foreground cursor-not-allowed"
-          }`}
+            }`}
         >
           Continue to Interview
           <ArrowRight className="w-5 h-5" />
@@ -435,11 +432,11 @@ function ConnectingScreen() {
           <div className="absolute inset-0 rounded-full bg-emerald-500/20 animate-ping" />
           <div className="absolute inset-4 rounded-full bg-emerald-500/30 animate-pulse" />
           <div className="absolute inset-8 rounded-full bg-emerald-500/40 animate-pulse animation-delay-200" />
-          
+
           <div className="absolute inset-0 flex items-center justify-center">
-            <img 
-              src="/ai_orb.png" 
-              alt="AI Interviewer" 
+            <img
+              src="/ai_orb.png"
+              alt="AI Interviewer"
               className="w-32 h-32 object-contain animate-float"
             />
           </div>
@@ -447,7 +444,7 @@ function ConnectingScreen() {
 
         <h2 className="text-2xl font-bold text-white mb-2">{status}</h2>
         <p className="text-white/70">Please wait while we set up your interview</p>
-        
+
         <div className="flex justify-center gap-2 mt-6">
           <div className="w-3 h-3 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
           <div className="w-3 h-3 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
@@ -479,7 +476,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
   const [currentRound, setCurrentRound] = useState(interviewData.current_round);
   const [awaitingAnswer, setAwaitingAnswer] = useState(false);
   const [hasPlayedIntro, setHasPlayedIntro] = useState(false);
-  
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const transcriptContainerRef = useRef<HTMLDivElement>(null);
@@ -541,9 +538,9 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
     const words = text.split(' ');
     const wordDelay = Math.max(durationMs / words.length, 80); // minimum 80ms per word
     let currentIndex = 0;
-    
+
     setStreamingText("");
-    
+
     streamingIntervalRef.current = setInterval(() => {
       if (currentIndex < words.length) {
         setStreamingText(prev => prev + (prev ? ' ' : '') + words[currentIndex]);
@@ -570,18 +567,18 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
     try {
       const audioBlob = await textToSpeech(text);
       const audioUrl = URL.createObjectURL(audioBlob);
-      
+
       if (audioRef.current) {
         audioRef.current.src = audioUrl;
-        
+
         // Get audio duration and start streaming text
         audioRef.current.onloadedmetadata = () => {
           const duration = audioRef.current?.duration || 5;
           streamText(text, duration * 1000);
         };
-        
+
         await audioRef.current.play();
-        
+
         await new Promise<void>((resolve) => {
           if (audioRef.current) {
             audioRef.current.onended = () => {
@@ -598,11 +595,11 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
       // Fallback to browser TTS with streaming
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 0.9;
-      
+
       // Estimate duration (average 150 words per minute at 0.9 rate)
       const estimatedDuration = (text.split(' ').length / 2.25) * 1000;
       streamText(text, estimatedDuration);
-      
+
       window.speechSynthesis.speak(utterance);
       await new Promise<void>((resolve) => {
         utterance.onend = () => {
@@ -617,7 +614,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
 
   useEffect(() => {
     if (hasPlayedIntro) return;
-    
+
     const startInterview = async () => {
       await playAudio(interviewData.speech_text);
       setAwaitingAnswer(true);
@@ -634,10 +631,10 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
 
   const handleStopSpeaking = async () => {
     if (!isListening) return;
-    
+
     stopListening();
     const answer = getFullTranscript();
-    
+
     if (!answer.trim()) return;
 
     setIsProcessing(true);
@@ -647,13 +644,13 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
 
     try {
       const response = await submitInterviewAnswer(interviewId, answer);
-      
+
       setQuestionIndex(response.current_question_index);
       setCurrentRound(response.current_round);
       setCurrentQuestion(response.speech_text);
-      
+
       await playAudio(response.speech_text);
-      
+
       if (response.interview_complete || response.next_action === "end_interview") {
         // Interview is complete - show completion without report (results hidden from candidates)
         onComplete(response.final_report || { interview_complete: true });
@@ -667,7 +664,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
       await playAudio(errorMsg);
       setAwaitingAnswer(true);
     }
-    
+
     setIsProcessing(false);
   };
 
@@ -694,7 +691,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
             <div className="h-4 w-px bg-white/20" />
             <span className="text-white/60 text-sm">AI Interview Session</span>
           </div>
-          
+
           <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-lg">
             <span className="text-emerald-400 font-semibold text-sm">Q{questionIndex + 1}</span>
             <span className="text-white/40 text-sm">/</span>
@@ -702,7 +699,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
             <div className="h-3 w-px bg-white/20 mx-1" />
             <span className="text-white/50 text-xs capitalize">{currentRound}</span>
           </div>
-          
+
           <button
             onClick={handleEndInterview}
             className="flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/20 transition-all"
@@ -729,14 +726,14 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                       <div className="absolute -inset-8 bg-emerald-500/10 rounded-full animate-ping" />
                     </>
                   )}
-                  <img 
-                    src="/ai_orb.png" 
+                  <img
+                    src="/ai_orb.png"
                     alt="AI Interviewer"
                     className={`w-48 h-48 object-contain relative z-10 ${isAISpeaking ? "animate-float" : ""}`}
                   />
                 </div>
               </div>
-              
+
               {/* AI Label */}
               <div className="absolute bottom-4 left-4 flex items-center gap-2">
                 <div className="bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg flex items-center gap-2">
@@ -761,7 +758,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                 playsInline
                 className="w-full h-full object-cover mirror"
               />
-              
+
               {/* Candidate Label */}
               <div className="absolute bottom-4 left-4 flex items-center gap-2">
                 <div className="bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg flex items-center gap-2">
@@ -794,11 +791,10 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                 <button
                   onClick={handleStartSpeaking}
                   disabled={!awaitingAnswer || isAISpeaking || isProcessing || !speechSupported}
-                  className={`flex items-center gap-3 px-8 py-3 rounded-xl font-semibold transition-all ${
-                    awaitingAnswer && !isAISpeaking && !isProcessing && speechSupported
+                  className={`flex items-center gap-3 px-8 py-3 rounded-xl font-semibold transition-all ${awaitingAnswer && !isAISpeaking && !isProcessing && speechSupported
                       ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-500/30"
                       : "bg-white/10 text-white/40 cursor-not-allowed"
-                  }`}
+                    }`}
                 >
                   <Mic className="w-5 h-5" />
                   Start Speaking
@@ -812,7 +808,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                   Stop & Submit
                 </button>
               )}
-              
+
               {/* Status indicator */}
               <div className="text-white/50 text-sm">
                 {isProcessing && (
@@ -832,7 +828,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                 )}
               </div>
             </div>
-            
+
             {/* Live transcript while speaking */}
             {isListening && (transcript || interimTranscript) && (
               <div className="mt-4 bg-blue-900/50 border border-blue-400/30 rounded-xl p-4">
@@ -854,7 +850,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
           </div>
 
           {/* Transcript Content */}
-          <div 
+          <div
             ref={transcriptContainerRef}
             className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar"
           >
@@ -866,16 +862,15 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                 <p className="text-white/40 text-sm">Conversation will appear here...</p>
               </div>
             )}
-            
+
             {/* Past Transcripts */}
             {transcripts.map((entry) => (
               <div key={entry.id} className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    entry.speaker === "ai" 
-                      ? "bg-emerald-500/30" 
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${entry.speaker === "ai"
+                      ? "bg-emerald-500/30"
                       : "bg-blue-500/30"
-                  }`}>
+                    }`}>
                     {entry.speaker === "ai" ? (
                       <img src="/ai_orb.png" alt="" className="w-3 h-3" />
                     ) : (
@@ -884,16 +879,14 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                       </span>
                     )}
                   </div>
-                  <span className={`text-xs font-semibold ${
-                    entry.speaker === "ai" ? "text-emerald-300" : "text-blue-300"
-                  }`}>
+                  <span className={`text-xs font-semibold ${entry.speaker === "ai" ? "text-emerald-300" : "text-blue-300"
+                    }`}>
                     {entry.speaker === "ai" ? "AI Interviewer" : interviewData.candidate_name}
                   </span>
                   <span className="text-white/40 text-[10px]">{formatTime(entry.timestamp)}</span>
                 </div>
-                <p className={`text-sm leading-relaxed pl-7 ${
-                  entry.speaker === "ai" ? "text-gray-100" : "text-gray-100"
-                }`}>
+                <p className={`text-sm leading-relaxed pl-7 ${entry.speaker === "ai" ? "text-gray-100" : "text-gray-100"
+                  }`}>
                   {entry.text}
                 </p>
               </div>
@@ -944,9 +937,8 @@ function CompletedScreen({ report, candidateName, wasEnded }: CompletedScreenPro
   return (
     <div className="min-h-screen bg-gradient-main flex items-center justify-center p-6">
       <div className="glass-card max-w-2xl w-full p-8 text-center">
-        <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${
-          wasEnded ? "bg-yellow-500/20" : "bg-emerald-500/20"
-        }`}>
+        <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${wasEnded ? "bg-yellow-500/20" : "bg-emerald-500/20"
+          }`}>
           {wasEnded ? (
             <LogOut className="w-10 h-10 text-yellow-500" />
           ) : (
@@ -958,7 +950,7 @@ function CompletedScreen({ report, candidateName, wasEnded }: CompletedScreenPro
           {wasEnded ? "Interview Ended" : "Interview Completed!"}
         </h1>
         <p className="text-muted-foreground mb-8">
-          {wasEnded 
+          {wasEnded
             ? `You have ended the interview early, ${candidateName}.`
             : `Thank you for completing your AI interview, ${candidateName}.`
           }
@@ -975,7 +967,7 @@ function CompletedScreen({ report, candidateName, wasEnded }: CompletedScreenPro
                 {wasEnded ? "Interview Recorded" : "Successfully Submitted"}
               </h3>
               <p className="text-muted-foreground">
-                {wasEnded 
+                {wasEnded
                   ? "Your responses have been recorded. The recruiter will review your partial interview."
                   : "Your interview has been recorded successfully. The recruiter will review your responses and contact you with the next steps."
                 }
@@ -985,7 +977,7 @@ function CompletedScreen({ report, candidateName, wasEnded }: CompletedScreenPro
         </div>
 
         <p className="text-muted-foreground mb-6">
-          {wasEnded 
+          {wasEnded
             ? "You may be contacted for a follow-up based on your responses."
             : "We appreciate your time and effort. Good luck!"
           }
@@ -1009,7 +1001,7 @@ function CompletedScreen({ report, candidateName, wasEnded }: CompletedScreenPro
 export default function CandidateInterview() {
   const { jobId } = useParams<{ jobId: string }>();
   const navigate = useNavigate();
-  
+
   const [phase, setPhase] = useState<InterviewPhase>("device-test");
   const [interviewData, setInterviewData] = useState<InterviewStartResponse | null>(null);
   const [finalReport, setFinalReport] = useState<InterviewAnswerResponse["final_report"] | null>(null);
@@ -1018,11 +1010,11 @@ export default function CandidateInterview() {
 
   const handleDeviceTestComplete = async () => {
     setPhase("connecting");
-    
+
     try {
       const data = await startAIInterview(Number(jobId));
       setInterviewData(data);
-      
+
       setTimeout(() => {
         setPhase("interview");
       }, 3000);
@@ -1078,16 +1070,16 @@ export default function CandidateInterview() {
       return <ConnectingScreen />;
     case "interview":
       return interviewData ? (
-        <InterviewRoom 
-          interviewData={interviewData} 
+        <InterviewRoom
+          interviewData={interviewData}
           onComplete={handleInterviewComplete}
           onEnd={handleInterviewEnd}
         />
       ) : null;
     case "completed":
       return (
-        <CompletedScreen 
-          report={finalReport} 
+        <CompletedScreen
+          report={finalReport}
           candidateName={interviewData?.candidate_name || "Candidate"}
           wasEnded={wasEnded}
         />
