@@ -1086,7 +1086,7 @@ export const submitCode = async (
   sessionId: string,
   questionIndex: number,
   code: string,
-  language: string = 'python'
+  language: string
 ): Promise<CodeSubmissionResult> => {
   const response = await api.post<CodeSubmissionResult>('/coding/submit', {
     session_id: sessionId,
@@ -1094,5 +1094,48 @@ export const submitCode = async (
     code,
     language,
   });
+  return response.data;
+};
+
+// ========== AI CODE REVIEW INTERVIEW ==========
+
+export interface CodeReviewStartResponse {
+  submission_id: number;
+  interview_id: string;
+  speech_text: string;
+  next_action: string;
+}
+
+export interface CodeReviewAnswerResponse {
+  submission_id: number;
+  speech_text: string;
+  next_action: string;
+  interview_complete: boolean;
+  evaluation: any | null;
+}
+
+export interface CodeReviewStatusResponse {
+  submission_id: number;
+  status: string;
+  responses: any[];
+  evaluation: any | null;
+  interview_id: string | null;
+}
+
+export const startCodeReviewInterview = async (submissionId: number): Promise<CodeReviewStartResponse> => {
+  const response = await api.post<CodeReviewStartResponse>(`/coding/interview/start?submission_id=${submissionId}`);
+  return response.data;
+};
+
+export const submitCodeReviewAnswer = async (submissionId: number, answer: string): Promise<CodeReviewAnswerResponse> => {
+  const response = await api.post<CodeReviewAnswerResponse>('/coding/interview/answer', {
+    submission_id: submissionId,
+    answer,
+  });
+  return response.data;
+};
+
+export const getCodeReviewStatus = async (submissionId: number): Promise<CodeReviewStatusResponse> => {
+  const response = await api.get<CodeReviewStatusResponse>(`/coding/interview/status/${submissionId}`);
   return response.data;
 };

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.services.piston_service import execute_code
 from app.services.coding_question_service import generate_coding_question_by_difficulty
+from app.services.ai_interview.coding_interview_agent import create_code_review_state, process_code_review_event
 from app.core.deps import get_db
 from app.core.auth import create_access_token, get_current_user
 from app.models.coding_session_model import CodingSession
@@ -41,6 +42,11 @@ class SubmitCodeRequest(BaseModel):
     question_index: int
     code: str
     language: str = "python"
+
+
+class CodeReviewAnswerRequest(BaseModel):
+    submission_id: int
+    answer: str
 
 
 # ========== ENDPOINTS ==========
@@ -321,7 +327,163 @@ def submit_code_endpoint(
     
     return {
         "success": True,
+        "submission_id": submission.id,
         "test_results": test_results_data,
         "next_question_index": session.current_question_index,
         "session_status": session.status
+    }
+
+
+# ========== AI CODE REVIEW INTERVIEW==========
+
+@router.post("/interview/start")
+def start_code_review_interview(
+    submission_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    """
+    Start AI code review interview after submission.
+    Returns first question from conversational agent.
+    """
+    candidate = current_user["user"]
+    
+    # Get submission
+    submission = db.query(CodeSubmission).join(CodingSession).filter(
+        CodeSubmission.id == submission_id,
+        CodingSession.candidate_id == candidate.id
+    ).first()
+    
+    if not submission:
+        raise HTTPException(status_code=404, detail="Submission not found")
+    
+    if submission.ai_interview_status == "completed":
+        raise HTTPException(status_code=400, detail="Interview already completed")
+    
+    # Get session and question details
+    session = db.query(CodingSession).filter(
+        CodingSession.id == submission.coding_session_id
+    ).first()
+    
+    questions = json.loads(session.questions) if isinstance(session.questions, str) else session.questions
+    question = questions[submission.question_index]
+    test_results = json.loads(submission.test_results) if isinstance(submission.test_results, str) else submission.test_results
+    
+    # Create initial state
+    state = create_code_review_state(
+        submission_id=submission.id,
+        candidate_id=candidate.id,
+        question_title=question.get("title", "Coding Problem"),
+        question_description=question.get("description", ""),
+        submitted_code=submission.candidate_code,
+        language=submission.language,
+        test_results=test_results,
+    )
+    
+    # Process first event (analyze code)
+    result = process_code_review_event(state, answer=None)
+    
+    # Update submission with initial state
+    submission.ai_interview_state = result["state"]
+    submission.ai_interview_status = "in_progress"
+    submission.ai_responses = []
+    
+    db.commit()
+    
+    return {
+        "submission_id": submission.id,
+        "interview_id": result["state"]["interview_id"],
+        "speech_text": result["speech_text"],
+        "next_action": result["next_action"],
+    }
+
+
+@router.post("/interview/answer")
+def submit_code_review_answer(
+    request: CodeReviewAnswerRequest,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    """
+    Submit voice answer to AI code review question.
+    Returns AI's response (next question, clarification, or completion).
+    """
+    candidate = current_user["user"]
+    
+    # Get submission
+    submission = db.query(CodeSubmission).join(CodingSession).filter(
+        CodeSubmission.id == request.submission_id,
+        CodingSession.candidate_id == candidate.id
+    ).first()
+    
+    if not submission:
+        raise HTTPException(status_code=404, detail="Submission not found")
+    
+    if submission.ai_interview_status == "completed":
+        raise HTTPException(status_code=400, detail="Interview already completed")
+    
+    if not submission.ai_interview_state:
+        raise HTTPException(status_code=400, detail="Interview not started")
+    
+    # Restore state
+    state = submission.ai_interview_state
+    
+    # Process answer
+    result = process_code_review_event(state, answer=request.answer)
+    
+    # Store response if evaluation exists
+    if result.get("evaluation"):
+        responses = submission.ai_responses or []
+        responses.append({
+            "question": state.get("current_question"),
+            "answer": request.answer,
+            "evaluation": result["evaluation"],
+            "timestamp": str(json.loads(json.dumps({"time": str(uuid.uuid4())})))
+        })
+        submission.ai_responses = responses
+    
+    # Update state
+    submission.ai_interview_state = result["state"]
+    
+    # Mark completed if done
+    if result["interview_complete"]:
+        submission.ai_interview_status = "completed"
+        submission.ai_evaluation = result["evaluation"]
+    
+    db.commit()
+    
+    return {
+        "submission_id": submission.id,
+        "speech_text": result["speech_text"],
+        "next_action": result["next_action"],
+        "interview_complete": result["interview_complete"],
+        "evaluation": result["evaluation"] if result["interview_complete"] else None,
+    }
+
+
+@router.get("/interview/status/{submission_id}")
+def get_code_review_status(
+    submission_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    """
+    Get current AI code review interview status and transcript.
+    """
+    candidate = current_user["user"]
+    
+    submission = db.query(CodeSubmission).join(CodingSession).filter(
+        CodeSubmission.id == submission_id,
+        CodingSession.candidate_id == candidate.id
+    ).first()
+    
+    if not submission:
+        raise HTTPException(status_code=404, detail="Submission not found")
+    
+    return {
+        "submission_id": submission.id,
+        "status": submission.ai_interview_status,
+        "responses": submission.ai_responses or [],
+        "evaluation": submission.ai_evaluation,
+        "interview_id": submission.ai_interview_state.get("interview_id") if submission.ai_interview_state else None,
     }

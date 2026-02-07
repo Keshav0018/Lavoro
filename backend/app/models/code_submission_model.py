@@ -38,6 +38,12 @@ class CodeSubmission(Base):
     passed_count = Column(Integer, default=0)
     failed_count = Column(Integer, default=0)
     
+    # AI Code Review Interview
+    ai_interview_state = Column(JSON, nullable=True)  # Full conversational agent state
+    ai_interview_status = Column(String(20), default="pending")  # pending, in_progress, completed
+    ai_responses = Column(JSON, nullable=True)  # Array of Q&A exchanges with AI
+    ai_evaluation = Column(JSON, nullable=True)  # Final assessment: understands_code, can_optimize, scores, feedback
+    
     # Timestamp
     submitted_at = Column(TIMESTAMP, server_default=func.now())
 

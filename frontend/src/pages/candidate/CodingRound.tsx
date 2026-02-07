@@ -1,18 +1,25 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Editor from "@monaco-editor/react";
-import { Play, Send, CheckCircle, XCircle, Loader2, ArrowRight } from "lucide-react";
+import { Play, Send, CheckCircle, XCircle, Loader2, ArrowRight, Mic, MicOff, Volume2 } from "lucide-react";
 import {
   startCodingSession,
   getCodingSession,
   executeCode,
   submitCode,
+  startCodeReviewInterview,
+  submitCodeReviewAnswer,
+  textToSpeech,
   CodingSession,
   CodingQuestion,
   CodeExecutionResult,
   CodeSubmissionResult,
+  CodeReviewStartResponse,
+  CodeReviewAnswerResponse,
 } from "@/api";
 import { useToast } from "@/hooks/use-toast";
+
+type AIInterviewPhase = "idle" | "starting" | "listening" | "processing" | "speaking" | "complete";
 
 export default function CodingRound() {
   const { jobId } = useParams<{ jobId: string }>();
@@ -28,6 +35,19 @@ export default function CodingRound() {
   const [executionResult, setExecutionResult] = useState<any>(null);
   const [testResults, setTestResults] = useState<any>(null);
   const [language, setLanguage] = useState<string>("python");
+
+  // AI Code Review Interview State
+  const [aiInterviewPhase, setAIInterviewPhase] = useState<AIInterviewPhase>("idle");
+  const [currentSubmissionId, setCurrentSubmissionId] = useState<number | null>(null);
+  const [aiTranscript, setAITranscript] = useState<Array<{speaker: "ai" | "candidate", text: string}>>([]);
+  const [isListening, setIsListening] = useState(false);
+  const [currentTranscript, setCurrentTranscript] = useState("");
+  
+  // Refs for STT
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const socketRef = useRef<WebSocket | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Supported languages by Piston API
   const supportedLanguages = [
@@ -193,6 +213,146 @@ fn main() {
     }
   }, [language]);
 
+  // STT: Start listening via Deepgram
+  const startListening = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      const socket = new WebSocket(
+        `wss://api.deepgram.com/v1/listen?encoding=linear16&sample_rate=16000&channels=1`,
+        ["token", import.meta.env.VITE_DEEPGRAM_API_KEY || ""]
+      );
+
+      socketRef.current = socket;
+
+      socket.onopen = () => {
+        const mediaRecorder = new MediaRecorder(stream, {
+          mimeType: "audio/webm",
+        });
+        mediaRecorderRef.current = mediaRecorder;
+
+        mediaRecorder.addEventListener("dataavailable", (event) => {
+          if (event.data.size > 0 && socket.readyState === WebSocket.OPEN) {
+            socket.send(event.data);
+          }
+        });
+
+        mediaRecorder.start(250);
+        setIsListening(true);
+      };
+
+      socket.onmessage = (message) => {
+        const received = JSON.parse(message.data);
+        const transcript = received.channel?.alternatives?.[0]?.transcript;
+        if (transcript) {
+          setCurrentTranscript(prev => prev + " " + transcript);
+        }
+      };
+
+      socket.onerror = (error) => {
+        console.error("WebSocket error:", error);
+        stopListening();
+      };
+    } catch (error) {
+      console.error("Failed to start listening:", error);
+      toast({
+        title: "Microphone Error",
+        description: "Could not access microphone",
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
+
+  const stopListening = useCallback(() => {
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      mediaRecorderRef.current = null;
+    }
+    if (socketRef.current) {
+      socketRef.current.close();
+      socketRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    setIsListening(false);
+  }, []);
+
+  const handleSubmitAnswer = useCallback(async () => {
+    if (!currentSubmissionId || !currentTranscript.trim()) return;
+
+    stopListening();
+    setAIInterviewPhase("processing");
+
+    // Add candidate's answer to transcript
+    setAITranscript(prev => [...prev, { speaker: "candidate", text: currentTranscript }]);
+
+    try {
+      const response = await submitCodeReviewAnswer(currentSubmissionId, currentTranscript);
+      
+      // Add AI's response to transcript
+      setAITranscript(prev => [...prev, { speaker: "ai", text: response.speech_text }]);
+      
+      // Play AI's speech
+      setAIInterviewPhase("speaking");
+      const audioBlob = await textToSpeech(response.speech_text);
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+      
+      audio.onended = () => {
+        if (response.interview_complete) {
+          setAIInterviewPhase("complete");
+          // Move to next question after a delay
+          setTimeout(() => {
+            handleNextQuestion();
+          }, 2000);
+        } else {
+          setAIInterviewPhase("idle");
+        }
+      };
+      
+      audio.play();
+      setCurrentTranscript("");
+    } catch (error: any) {
+      console.error("Failed to submit answer:", error);
+      setAIInterviewPhase("idle");
+      toast({
+        title: "Failed to submit answer",
+        description: error.response?.data?.detail || "Please try again",
+        variant: "destructive",
+      });
+    }
+  }, [currentSubmissionId, currentTranscript, stopListening, toast]);
+
+  const handleNextQuestion = () => {
+    if (!session) return;
+    
+    const nextIndex = session.current_question_index;
+    if (nextIndex >= session.questions.length) {
+      toast({
+        title: "Coding round completed!",
+        description: "You've submitted all questions.",
+      });
+      navigate("/candidate");
+      return;
+    }
+
+    const nextQuestion = session.questions[nextIndex];
+    setCurrentQuestion(nextQuestion);
+    setSession({ ...session, current_question_index: nextIndex });
+    
+    const template = getCodeTemplate(language, nextQuestion.function_name);
+    setCode(template);
+    setExecutionResult(null);
+    setTestResults(null);
+    setAIInterviewPhase("idle");
+    setCurrentSubmissionId(null);
+    setAITranscript([]);
+  };
+
   const handleRunCode = async () => {
     if (!currentQuestion || !session) return;
 
@@ -243,7 +403,7 @@ fn main() {
     setSubmitting(true);
 
     try {
-      const result: CodeSubmissionResult = await submitCode(
+      const result: any = await submitCode(
         session.session_id,
         session.current_question_index,
         code,
@@ -251,6 +411,7 @@ fn main() {
       );
 
       setTestResults(result.test_results);
+      setCurrentSubmissionId(result.submission_id);
 
       toast({
         title: "Code submitted successfully!",
@@ -258,27 +419,35 @@ fn main() {
         variant: result.test_results.passed === result.test_results.total ? "default" : "destructive",
       });
 
-      // Move to next question or complete session
-      if (result.session_status === "completed") {
-        setTimeout(() => {
-          toast({
-            title: "Coding round completed!",
-            description: "You've submitted all questions.",
-          });
-          navigate("/candidate");
-        }, 2000);
-      } else {
-        // Load next question
-        setTimeout(() => {
-          const nextQuestion = session.questions[result.next_question_index];
-          setCurrentQuestion(nextQuestion);
-          setSession({ ...session, current_question_index: result.next_question_index });
-          
-          const template = getCodeTemplate(language, nextQuestion.function_name);
-          setCode(template);
-          setExecutionResult(null);
-          setTestResults(null);
-        }, 2000);
+      // Start AI code review interview
+      setAIInterviewPhase("starting");
+      
+      try {
+        const aiResponse = await startCodeReviewInterview(result.submission_id);
+        
+        // Add AI's first question to transcript
+        setAITranscript([{ speaker: "ai", text: aiResponse.speech_text }]);
+        
+        // Play AI's speech
+        setAIInterviewPhase("speaking");
+        const audioBlob = await textToSpeech(aiResponse.speech_text);
+        const audioUrl = URL.createObjectURL(audioBlob);
+        const audio = new Audio(audioUrl);
+        audioRef.current = audio;
+        
+        audio.onended = () => {
+          setAIInterviewPhase("idle");
+        };
+        
+        audio.play();
+      } catch (aiError: any) {
+        console.error("Failed to start AI interview:", aiError);
+        toast({
+          title: "AI Interview Error",
+          description: "Proceeding to next question",
+          variant: "destructive",
+        });
+        handleNextQuestion();
       }
     } catch (error: any) {
       toast({
@@ -502,6 +671,113 @@ fn main() {
             )}
           </div>
         </div>
+
+        {/* AI Code Review Interview Modal */}
+        {(aiInterviewPhase === "starting" || aiInterviewPhase === "speaking" || aiInterviewPhase === "listening" || aiInterviewPhase === "processing" || aiInterviewPhase === "complete") && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+            <div className="glass-card p-8 max-w-2xl w-full mx-4">
+              <div className="text-center mb-6">
+                <div className="w-24 h-24 mx-auto mb-4 relative">
+                  <img
+                    src="/ai_orb.png"
+                    alt="AI Interviewer"
+                    className={`w-full h-full object-contain ${
+                      aiInterviewPhase === "speaking" ? "animate-pulse" : ""
+                    }`}
+                  />
+                  {aiInterviewPhase === "speaking" && (
+                    <div className="absolute inset-0 bg-emerald-400/20 rounded-full animate-ping" />
+                  )}
+                </div>
+                <h2 className="text-2xl font-bold text-card-foreground mb-2">
+                  AI Code Review
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {aiInterviewPhase === "starting" && "Analyzing your code..."}
+                  {aiInterviewPhase === "speaking" && "AI is speaking..."}
+                  {aiInterviewPhase === "listening" && "Listening to your answer..."}
+                  {aiInterviewPhase === "processing" && "Processing your response..."}
+                  {aiInterviewPhase === "complete" && "Interview complete! Moving to next question..."}
+                  {!["starting", "speaking", "listening", "processing", "complete"].includes(aiInterviewPhase) && "Ready for your answer"}
+                </p>
+              </div>
+
+              {/* Transcript */}
+              <div className="bg-gray-50 rounded-lg p-4 mb-6 max-h-64 overflow-y-auto space-y-3">
+                {aiTranscript.map((entry, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex ${entry.speaker === "ai" ? "justify-start" : "justify-end"}`}
+                  >
+                    <div
+                      className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                        entry.speaker === "ai"
+                          ? "bg-blue-100 text-blue-900"
+                          : "bg-emerald-100 text-emerald-900"
+                      }`}
+                    >
+                      <p className="text-xs font-semibold mb-1">
+                        {entry.speaker === "ai" ? "AI Interviewer" : "You"}
+                      </p>
+                      <p className="text-sm">{entry.text}</p>
+                    </div>
+                  </div>
+                ))}
+                {isListening && currentTranscript && (
+                  <div className="flex justify-end">
+                    <div className="max-w-[80%] rounded-lg px-4 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <p className="text-xs font-semibold mb-1">You (speaking...)</p>
+                      <p className="text-sm italic">{currentTranscript}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Controls */}
+              {!["starting", "speaking", "listening", "processing", "complete"].includes(aiInterviewPhase) && (
+                <div className="flex gap-4 justify-center">
+                  <button
+                    onClick={isListening ? stopListening : startListening}
+                    disabled={aiInterviewPhase === "speaking" || aiInterviewPhase === "processing"}
+                    className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${
+                      isListening
+                        ? "bg-red-600 hover:bg-red-700 text-white"
+                        : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                    } disabled:opacity-50`}
+                  >
+                    {isListening ? (
+                      <>
+                        <MicOff className="w-5 h-5" />
+                        Stop Speaking
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="w-5 h-5" />
+                        Start Speaking
+                      </>
+                    )}
+                  </button>
+                  {isListening && currentTranscript && (
+                    <button
+                      onClick={handleSubmitAnswer}
+                      className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+                    >
+                      <Send className="w-5 h-5" />
+                      Submit Answer
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {aiInterviewPhase === "complete" && (
+                <div className="text-center">
+                  <CheckCircle className="w-12 h-12 text-emerald-600 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">Great job! Moving to the next question...</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
