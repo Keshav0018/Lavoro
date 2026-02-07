@@ -9,7 +9,8 @@ Endpoints:
 - GET    /ai-interview/candidates/{job_id}                 - Get eligible candidates
 - PATCH  /ai-interview/session/{interview_id}/start        - Mark session started
 - GET    /ai-interview/results/{job_id}                    - Get all interview results for a job (recruiter)
-- GET    /ai-interview/result/{interview_id}               - Get detailed interview result (recruiter)
+- GET    /ai-interview/result/{interview_id}    
+           - Get detailed interview result (recruiter)
 """
 
 import uuid
@@ -30,6 +31,8 @@ from app.models.candidate_model import Candidate
 from app.models.job_application_model import JobApplication
 from app.models.shortlisted_resume_model import ResumeEvaluation
 from app.models.interview_session_model import InterviewSession
+from app.models.interview_events_model import InterviewEvent
+from app.models.interview_security_report_model import InterviewSecurityReport
 from app.models.interview_result_model import InterviewResult
 
 from app.services.interview_question_generator import generate_interview_questions, extract_projects_summary
@@ -543,6 +546,16 @@ def _save_interview_result(db: Session, session: InterviewSession) -> InterviewR
         responses=session.responses or [],
         interview_started_at=session.started_at,
     )
+
+    # Generate security report
+    duration = (
+    session.completed_at - session.started_at
+).total_seconds() * 1000
+    security_report = analyze_interview_security(
+        db=db,
+        interview_id=session.interview_id,
+        interview_duration_ms=duration
+    )
     
     # Create InterviewResult record
     result = InterviewResult(
@@ -722,6 +735,13 @@ def get_interview_results_for_job(
     # Format results for frontend
     completed_interviews = []
     for r in results:
+        # Get security report for this interview
+        security_report = (
+            db.query(InterviewSecurityReport)
+            .filter(InterviewSecurityReport.interview_id == r.interview_id)
+            .first()
+        )
+        
         completed_interviews.append({
             "interview_id": r.interview_id,
             "candidate_id": r.candidate_id,
@@ -734,6 +754,9 @@ def get_interview_results_for_job(
             "behavioral_percentage": r.behavioral_percentage,
             "interview_completed_at": r.interview_completed_at,
             "reviewed_by_recruiter": r.reviewed_by_recruiter,
+            # Security data
+            "security_score": security_report.security_score if security_report else None,
+            "security_risk_level": security_report.risk_level if security_report else None,
         })
     
     pending_interviews = []
@@ -857,6 +880,110 @@ def get_interview_result_detail(
             "reviewed_by_recruiter": result.reviewed_by_recruiter,
             "recruiter_notes": result.recruiter_notes,
         },
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# RECRUITER: GET SECURITY REPORT DETAIL
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@router.get("/security/{interview_id}")
+def get_security_report_detail(
+    interview_id: str,
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user),
+):
+    """
+    Get detailed security/proctoring report for a specific interview (recruiter only).
+    Returns all proctoring events, risk analysis, and timeline with image URLs.
+    """
+    # Verify recruiter access
+    if current["role"] != "recruiter":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only recruiters can view security reports",
+        )
+    
+    # Get security report
+    report = (
+        db.query(InterviewSecurityReport)
+        .filter(InterviewSecurityReport.interview_id == interview_id)
+        .first()
+    )
+    
+    if not report:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Security report not found. The interview may not be completed yet.",
+        )
+    
+    # Verify recruiter owns this job by checking interview session
+    session = (
+        db.query(InterviewSession)
+        .filter(InterviewSession.interview_id == interview_id)
+        .first()
+    )
+    
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview session not found",
+        )
+    
+    job = db.query(Job).filter(Job.id == session.job_id).first()
+    if not job or job.recruiter_id != current["user"].id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to this security report",
+        )
+    
+    # Get candidate info
+    candidate = db.query(Candidate).filter(Candidate.id == session.candidate_id).first()
+    
+    # Get all events for detailed timeline
+    events = (
+        db.query(InterviewEvent)
+        .filter(InterviewEvent.interview_id == interview_id)
+        .order_by(InterviewEvent.timestamp)
+        .all()
+    )
+    
+    # Format events for frontend
+    event_timeline = []
+    for event in events:
+        event_timeline.append({
+            "id": event.id,
+            "event_type": event.event_type,
+            "timestamp": event.timestamp,
+            "risk_added": event.risk_added,
+            "image_url": f"{event.image_path}" if event.image_path else None,
+        })
+    
+    return {
+        "interview_id": interview_id,
+        "candidate": {
+            "id": candidate.id if candidate else None,
+            "name": candidate.name if candidate else "Unknown",
+            "email": candidate.email if candidate else None,
+        },
+        "job": {
+            "id": job.id,
+            "title": job.title,
+        },
+        "security_score": report.security_score,
+        "risk_level": report.risk_level,
+        "metrics": {
+            "looking_away_percent": report.looking_away_percent,
+            "no_face_percent": report.no_face_percent,
+            "tab_hidden_percent": report.tab_hidden_percent,
+        },
+        "event_counts": {
+            "tab_switch_count": report.tab_switch_count,
+            "multiple_faces_count": report.multiple_faces_count,
+            "fullscreen_exit_count": report.fullscreen_exit_count,
+        },
+        "timeline": event_timeline,
+        "summary_timeline": report.timeline or [],
     }
 
 
@@ -1047,3 +1174,144 @@ def text_to_speech_endpoint(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e),
         )
+
+
+# Generate intervew security report 
+
+
+
+def analyze_interview_security(db, interview_id, interview_duration_ms):
+
+    if interview_duration_ms <= 0:
+        interview_duration_ms = 1
+
+    events = db.query(InterviewEvent).filter(
+        InterviewEvent.interview_id == interview_id
+    ).order_by(InterviewEvent.timestamp).all()
+
+    # -----------------------------
+    # METRICS INITIALIZATION
+    # -----------------------------
+    looking_away_ms = 0
+    no_face_ms = 0
+    tab_hidden_ms = 0
+
+    tab_switch_count = 0
+    multiple_faces_count = 0
+    fullscreen_exit_count = 0
+
+    timeline = []
+
+    # -----------------------------
+    # EVENT PROCESSING
+    # -----------------------------
+    for event in events:
+
+        timeline.append({
+            "timestamp": event.timestamp,
+            "event_type": event.event_type,
+            "risk_added": event.risk_added,
+            "image_url": event.image_path or ""
+        })
+
+        if event.event_type == "looking_away":
+            looking_away_ms += 3500
+
+        elif event.event_type == "no_face":
+            no_face_ms += 1500
+
+        elif event.event_type == "tab_switch":
+            tab_switch_count += 1
+            tab_hidden_ms += 2000
+
+        elif event.event_type == "multiple_faces":
+            multiple_faces_count += 1
+
+        elif event.event_type == "fullscreen_exit":
+            fullscreen_exit_count += 1
+
+    # -----------------------------
+    # NORMALIZED RATIOS
+    # -----------------------------
+    looking_away_ratio = looking_away_ms / interview_duration_ms
+    no_face_ratio = no_face_ms / interview_duration_ms
+    tab_hidden_ratio = tab_hidden_ms / interview_duration_ms
+
+    # ---- Saturation (NEW)
+    looking_away_ratio = min(looking_away_ratio, 0.25)
+
+    # -----------------------------
+    # VISUAL RISK
+    # -----------------------------
+    visual_risk = (
+        looking_away_ratio * 0.4 +
+        no_face_ratio * 0.3 +
+        multiple_faces_count * 0.1
+    )
+
+    visual_risk = min(visual_risk, 0.35)
+
+    # -----------------------------
+    # BROWSER RISK
+    # -----------------------------
+    browser_risk = (
+        tab_hidden_ratio * 0.6 +
+        tab_switch_count * 0.05 +
+        fullscreen_exit_count * 0.08
+    )
+
+    # ---- Pattern Amplification (NEW)
+    if tab_switch_count >= 5:
+        browser_risk *= 1.4
+    elif tab_switch_count >= 3:
+        browser_risk *= 1.25
+
+    # ---- Time-based escalation (NEW)
+    if tab_hidden_ratio > 0.05:
+        browser_risk *= 1.2
+
+    browser_risk = min(browser_risk, 0.50)
+
+    # -----------------------------
+    # TOTAL RISK
+    # -----------------------------
+    total_risk = (visual_risk * 0.45) + (browser_risk * 0.55)
+    total_risk = min(total_risk, 1)
+
+    security_score = round((1 - total_risk) * 100, 2)
+
+    # -----------------------------
+    # RISK LEVEL
+    # -----------------------------
+    if security_score < 40:
+        risk_level = "HIGH_RISK"
+    elif security_score < 60:
+        risk_level = "SUSPICIOUS"
+    elif security_score < 80:
+        risk_level = "MILD"
+    else:
+        risk_level = "SECURE"
+
+    # -----------------------------
+    # STORE RESULT
+    # -----------------------------
+    report = InterviewSecurityReport(
+        interview_id=interview_id,
+        security_score=security_score,
+        risk_level=risk_level,
+
+        looking_away_percent=round(looking_away_ratio * 100, 2),
+        no_face_percent=round(no_face_ratio * 100, 2),
+        tab_hidden_percent=round(tab_hidden_ratio * 100, 2),
+
+        tab_switch_count=tab_switch_count,
+        multiple_faces_count=multiple_faces_count,
+        fullscreen_exit_count=fullscreen_exit_count,
+
+        timeline=timeline
+    )
+
+    db.add(report)
+    db.commit()
+
+    return report

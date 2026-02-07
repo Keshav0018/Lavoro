@@ -9,6 +9,9 @@ from app.models.job_model import Job
 from app.models.resume_model import Resume
 from app.models.interview_session_model import InterviewSession
 from app.models.interview_result_model import InterviewResult
+from app.models.interview_events_model import InterviewEvent
+from app.models.interview_security_report_model import InterviewSecurityReport
+from fastapi.staticfiles import StaticFiles
 
 # Routers
 from app.api import auth_api
@@ -51,6 +54,18 @@ Base.metadata.create_all(bind=engine)
 @app.get("/")
 def root():
     return {"message": "CoCode API running"}
+
+
+
+#
+# Mount static files
+
+app.mount(
+    "/uploads",
+    StaticFiles(directory="uploads"),
+    name="uploads"
+)
+    
 
 
 # -------------------------------------------------

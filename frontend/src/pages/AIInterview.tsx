@@ -23,7 +23,14 @@ import {
   UserCheck,
   FileText,
   Sparkles,
-  TrendingDown
+  TrendingDown,
+  Shield,
+  ShieldAlert,
+  EyeOff,
+  MonitorOff,
+  Maximize,
+  Users2,
+  AlertTriangle,
 } from "lucide-react";
 import { 
   getAllRecruiterJobs,
@@ -33,6 +40,8 @@ import {
   updateRecruiterNotes,
   InterviewResultsListResponse,
   InterviewResultDetail,
+  getSecurityReportDetail,
+  SecurityReportDetail,
 } from "@/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -56,6 +65,10 @@ const AIInterview = () => {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [recruiterNotes, setRecruiterNotes] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
+
+  // Security modal state
+  const [securityReport, setSecurityReport] = useState<SecurityReportDetail | null>(null);
+  const [loadingSecurity, setLoadingSecurity] = useState(false);
 
   // Fetch jobs on mount
   useEffect(() => {
@@ -117,6 +130,22 @@ const AIInterview = () => {
     }
   };
 
+  const handleViewSecurity = async (interviewId: string) => {
+    setLoadingSecurity(true);
+    try {
+      const report = await getSecurityReportDetail(interviewId);
+      setSecurityReport(report);
+    } catch (error) {
+      toast({
+        title: "Failed to load security report",
+        description: "Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingSecurity(false);
+    }
+  };
+
   const handleSaveNotes = async () => {
     if (!selectedResult) return;
     setSavingNotes(true);
@@ -166,6 +195,43 @@ const AIInterview = () => {
     if (percentage >= 70) return "bg-emerald-500";
     if (percentage >= 50) return "bg-amber-500";
     return "bg-red-500";
+  };
+
+  const getSecurityBadge = (riskLevel: string | null, score: number | null) => {
+    if (!riskLevel) return { class: "bg-gray-100 text-gray-500", label: "N/A", icon: Shield };
+    const lower = riskLevel.toLowerCase();
+    if (lower === "secure") return { class: "bg-emerald-100 text-emerald-700", label: `${score?.toFixed(0)}%`, icon: Shield };
+    if (lower === "mild") return { class: "bg-teal-100 text-teal-700", label: `${score?.toFixed(0)}%`, icon: Shield };
+    if (lower === "suspicious") return { class: "bg-amber-100 text-amber-700", label: `${score?.toFixed(0)}%`, icon: ShieldAlert };
+    return { class: "bg-red-100 text-red-700", label: `${score?.toFixed(0)}%`, icon: ShieldAlert };
+  };
+
+  const formatTimestamp = (ts: number) => {
+    return new Date(ts * 1000).toLocaleTimeString();
+  };
+
+  const getEventIcon = (eventType: string) => {
+    switch (eventType) {
+      case "looking_away": return EyeOff;
+      case "no_face": return MonitorOff;
+      case "multiple_faces": return Users2;
+      case "tab_switch": return MonitorOff;
+      case "window_blur": return Maximize;
+      case "fullscreen_exit": return Maximize;
+      default: return AlertTriangle;
+    }
+  };
+
+  const getEventColor = (eventType: string) => {
+    switch (eventType) {
+      case "looking_away": return "bg-amber-100 text-amber-700";
+      case "no_face": return "bg-orange-100 text-orange-700";
+      case "multiple_faces": return "bg-red-100 text-red-700";
+      case "tab_switch": return "bg-red-100 text-red-700";
+      case "window_blur": return "bg-amber-100 text-amber-700";
+      case "fullscreen_exit": return "bg-red-100 text-red-700";
+      default: return "bg-gray-100 text-gray-700";
+    }
   };
 
   // Custom header
@@ -288,6 +354,7 @@ const AIInterview = () => {
                       <th className="text-center py-4 px-6 text-gray-600 font-semibold text-sm">Behavioral</th>
                       <th className="text-center py-4 px-6 text-gray-600 font-semibold text-sm">Overall</th>
                       <th className="text-center py-4 px-6 text-gray-600 font-semibold text-sm">Recommendation</th>
+                      <th className="text-center py-4 px-6 text-gray-600 font-semibold text-sm">Security</th>
                       <th className="text-center py-4 px-6 text-gray-600 font-semibold text-sm">Action</th>
                     </tr>
                   </thead>
@@ -295,8 +362,10 @@ const AIInterview = () => {
                     {results.completed_interviews.map((interview) => {
                       const perfBadge = getPerformanceBadge(interview.performance_level);
                       const recBadge = getRecommendationBadge(interview.hiring_recommendation);
+                      const secBadge = getSecurityBadge(interview.security_risk_level, interview.security_score);
                       const PerfIcon = perfBadge.icon;
                       const RecIcon = recBadge.icon;
+                      const SecIcon = secBadge.icon;
                       
                       return (
                         <tr key={interview.interview_id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
@@ -346,6 +415,16 @@ const AIInterview = () => {
                               <RecIcon className="w-4 h-4" />
                               {recBadge.label}
                             </span>
+                          </td>
+                          <td className="py-4 px-6 text-center">
+                            <button
+                              onClick={() => handleViewSecurity(interview.interview_id)}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${secBadge.class}`}
+                              title="View Security Report"
+                            >
+                              <SecIcon className="w-4 h-4" />
+                              {secBadge.label}
+                            </button>
                           </td>
                           <td className="py-4 px-6 text-center">
                             <button
@@ -660,6 +739,218 @@ const AIInterview = () => {
             <div className="bg-white rounded-xl p-8 flex flex-col items-center">
               <Loader2 className="w-10 h-10 text-emerald-500 animate-spin mb-4" />
               <p className="text-gray-600">Loading interview details...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Loading Security Modal */}
+        {loadingSecurity && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+            <div className="bg-white rounded-xl p-8 flex flex-col items-center">
+              <Loader2 className="w-10 h-10 text-blue-500 animate-spin mb-4" />
+              <p className="text-gray-600">Loading security report...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Security Report Modal */}
+        {securityReport && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+              {/* Modal Header */}
+              <div className="px-6 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+                    <Shield className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold">Security Report</h2>
+                    <p className="text-blue-100 text-sm">{securityReport.candidate.name} • {securityReport.job.title}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSecurityReport(null)}
+                  className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Content */}
+              <div className="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
+                {/* Security Score Overview */}
+                <div className="mb-6 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-1">Overall Security Score</h3>
+                      <p className="text-sm text-gray-500">Based on proctoring analysis during the interview</p>
+                    </div>
+                    <div className="text-right">
+                      <span className={`text-4xl font-bold ${
+                        securityReport.security_score >= 80 ? "text-emerald-600" :
+                        securityReport.security_score >= 60 ? "text-teal-600" :
+                        securityReport.security_score >= 40 ? "text-amber-600" :
+                        "text-red-600"
+                      }`}>
+                        {securityReport.security_score.toFixed(0)}%
+                      </span>
+                      <span className={`block mt-1 px-3 py-1 rounded-full text-sm font-medium ${
+                        securityReport.risk_level === "SECURE" ? "bg-emerald-100 text-emerald-700" :
+                        securityReport.risk_level === "MILD" ? "bg-teal-100 text-teal-700" :
+                        securityReport.risk_level === "SUSPICIOUS" ? "bg-amber-100 text-amber-700" :
+                        "bg-red-100 text-red-700"
+                      }`}>
+                        {securityReport.risk_level}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Metrics Cards */}
+                <div className="grid grid-cols-3 gap-4 mb-6">
+                  <div className="p-4 bg-amber-50 rounded-xl border border-amber-100">
+                    <div className="flex items-center gap-2 mb-2">
+                      <EyeOff className="w-5 h-5 text-amber-600" />
+                      <span className="font-semibold text-gray-900">Looking Away</span>
+                    </div>
+                    <p className={`text-2xl font-bold ${
+                      securityReport.metrics.looking_away_percent > 10 ? "text-red-600" :
+                      securityReport.metrics.looking_away_percent > 5 ? "text-amber-600" :
+                      "text-emerald-600"
+                    }`}>
+                      {securityReport.metrics.looking_away_percent.toFixed(1)}%
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">of interview time</p>
+                  </div>
+                  <div className="p-4 bg-orange-50 rounded-xl border border-orange-100">
+                    <div className="flex items-center gap-2 mb-2">
+                      <MonitorOff className="w-5 h-5 text-orange-600" />
+                      <span className="font-semibold text-gray-900">No Face</span>
+                    </div>
+                    <p className={`text-2xl font-bold ${
+                      securityReport.metrics.no_face_percent > 10 ? "text-red-600" :
+                      securityReport.metrics.no_face_percent > 5 ? "text-amber-600" :
+                      "text-emerald-600"
+                    }`}>
+                      {securityReport.metrics.no_face_percent.toFixed(1)}%
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">of interview time</p>
+                  </div>
+                  <div className="p-4 bg-red-50 rounded-xl border border-red-100">
+                    <div className="flex items-center gap-2 mb-2">
+                      <MonitorOff className="w-5 h-5 text-red-600" />
+                      <span className="font-semibold text-gray-900">Tab Hidden</span>
+                    </div>
+                    <p className={`text-2xl font-bold ${
+                      securityReport.metrics.tab_hidden_percent > 10 ? "text-red-600" :
+                      securityReport.metrics.tab_hidden_percent > 5 ? "text-amber-600" :
+                      "text-emerald-600"
+                    }`}>
+                      {securityReport.metrics.tab_hidden_percent.toFixed(1)}%
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">of interview time</p>
+                  </div>
+                </div>
+
+                {/* Event Counts */}
+                <div className="mb-6">
+                  <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4" />
+                    Proctoring Events Detected
+                  </h3>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="p-4 bg-gray-50 rounded-xl flex items-center gap-3">
+                      <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                        <MonitorOff className="w-5 h-5 text-red-600" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-gray-900">{securityReport.event_counts.tab_switch_count}</p>
+                        <p className="text-xs text-gray-500">Tab Switches</p>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-gray-50 rounded-xl flex items-center gap-3">
+                      <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                        <Users2 className="w-5 h-5 text-red-600" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-gray-900">{securityReport.event_counts.multiple_faces_count}</p>
+                        <p className="text-xs text-gray-500">Multiple Faces</p>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-gray-50 rounded-xl flex items-center gap-3">
+                      <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                        <Maximize className="w-5 h-5 text-red-600" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-gray-900">{securityReport.event_counts.fullscreen_exit_count}</p>
+                        <p className="text-xs text-gray-500">Fullscreen Exits</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Event Timeline */}
+                {securityReport.timeline.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                      <Clock className="w-4 h-4" />
+                      Event Timeline ({securityReport.timeline.length} events)
+                    </h3>
+                    <div className="space-y-3 max-h-80 overflow-y-auto">
+                      {securityReport.timeline.map((event) => {
+                        const EventIcon = getEventIcon(event.event_type);
+                        const eventColor = getEventColor(event.event_type);
+                        
+                        return (
+                          <div key={event.id} className={`p-3 rounded-lg border ${eventColor} flex items-center gap-4`}>
+                            <div className="flex-shrink-0">
+                              <EventIcon className="w-5 h-5" />
+                            </div>
+                            <div className="flex-grow">
+                              <div className="flex items-center justify-between">
+                                <span className="font-medium capitalize">
+                                  {event.event_type.replace(/_/g, ' ')}
+                                </span>
+                                <span className="text-sm opacity-75">
+                                  {formatTimestamp(event.timestamp)}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className="text-xs opacity-75">
+                                  Risk: +{(event.risk_added * 100).toFixed(0)}%
+                                </span>
+                              </div>
+                            </div>
+                            {event.image_url && (
+                              <a 
+                                href={`http://127.0.0.1:8000${event.image_url}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex-shrink-0 w-16 h-12 bg-white rounded overflow-hidden border border-gray-200 hover:border-blue-400 transition-colors"
+                              >
+                                <img 
+                                  src={`http://127.0.0.1:8000${event.image_url}`}
+                                  alt={`${event.event_type} capture`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* No Events */}
+                {securityReport.timeline.length === 0 && (
+                  <div className="text-center py-8">
+                    <Shield className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
+                    <h4 className="font-semibold text-gray-900">No Proctoring Events</h4>
+                    <p className="text-gray-500">No suspicious activity was detected during this interview.</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}

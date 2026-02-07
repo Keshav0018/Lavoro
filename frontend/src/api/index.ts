@@ -842,6 +842,9 @@ export interface InterviewResultSummary {
   behavioral_percentage: number;
   interview_completed_at: string;
   reviewed_by_recruiter: boolean;
+  // Security data
+  security_score: number | null;
+  security_risk_level: string | null;
 }
 
 export interface PendingInterview {
@@ -955,4 +958,54 @@ export const getInterviewResultDetail = async (interviewId: string): Promise<Int
 // Update recruiter notes
 export const updateRecruiterNotes = async (interviewId: string, notes: string): Promise<void> => {
   await api.patch(`/ai-interview/result/${interviewId}/notes`, { notes });
+};
+
+// =====================================================
+// SECURITY REPORT APIs (Recruiter)
+// =====================================================
+
+export interface SecurityTimelineEvent {
+  id: number;
+  event_type: string;
+  timestamp: number;
+  risk_added: number;
+  image_url: string | null;
+}
+
+export interface SecurityReportDetail {
+  interview_id: string;
+  candidate: {
+    id: number | null;
+    name: string;
+    email: string | null;
+  };
+  job: {
+    id: number;
+    title: string;
+  };
+  security_score: number;
+  risk_level: string;
+  metrics: {
+    looking_away_percent: number;
+    no_face_percent: number;
+    tab_hidden_percent: number;
+  };
+  event_counts: {
+    tab_switch_count: number;
+    multiple_faces_count: number;
+    fullscreen_exit_count: number;
+  };
+  timeline: SecurityTimelineEvent[];
+  summary_timeline: Array<{
+    timestamp: number;
+    event_type: string;
+    risk_added: number;
+    image_url: string;
+  }>;
+}
+
+// Get detailed security report (recruiter)
+export const getSecurityReportDetail = async (interviewId: string): Promise<SecurityReportDetail> => {
+  const response = await api.get<SecurityReportDetail>(`/ai-interview/security/${interviewId}`);
+  return response.data;
 };
