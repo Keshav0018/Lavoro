@@ -115,13 +115,24 @@ export default function MeTab() {
                       </td>
                       <td className="py-4 px-6 text-center">
                         {app.status === "shortlisted" || app.status === "resume shortlisted for ai interview" ? (
-                          <button
-                            onClick={() => navigate(`/candidate/interview/${app.job.id}`)}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors text-sm"
-                          >
-                            <Play className="w-4 h-4" />
-                            Start Interview
-                          </button>
+                          <div className="flex flex-col gap-2">
+                            <button
+                              onClick={() => navigate(`/candidate/interview/${app.job.id}`)}
+                              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors text-sm w-full justify-center"
+                            >
+                              <Play className="w-4 h-4" />
+                              Start Interview
+                            </button>
+                            {app.job.dsa_round && (
+                              <button
+                                onClick={() => navigate(`/candidate/coding-round/${app.job.id}`)}
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-medium transition-colors text-sm w-full justify-center shadow-sm"
+                              >
+                                <Play className="w-4 h-4" />
+                                Start Coding Round
+                              </button>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
@@ -134,6 +145,9 @@ export default function MeTab() {
           </table>
         </div>
       </div>
+
+      {/* Practice Coding Card */}
+
 
       {/* GitHub Connection Card */}
       <div className="glass-card overflow-hidden">

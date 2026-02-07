@@ -293,6 +293,7 @@ def get_my_applications(
                 "id": job.id,
                 "title": job.title,
                 "company_name": recruiter.company_name,
+                "dsa_round": job.dsa_round,
                 "role_level": job.role_level,
                 "experience_min": job.experience_min,
                 "experience_max": job.experience_max,
@@ -305,6 +306,8 @@ def get_my_applications(
                 "created_at": job.created_at.isoformat() if job.created_at else None,
             }
         })
+
+    print(result[0].get("job").get("dsa_round"),result[0].get("status"))
 
     return {
         "total_applications": len(result),

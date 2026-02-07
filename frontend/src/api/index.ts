@@ -159,6 +159,7 @@ export interface JobCreateData {
   experience_min?: number;
   experience_max?: number;
   difficulty?: string;
+  dsa_round?: boolean;
 }
 
 export interface JobCreateResponse {
@@ -390,6 +391,7 @@ export interface MyApplicationJob {
   core_skills: string[];
   optional_skills: string[];
   interview_domains: string[];
+  dsa_round?: boolean;
   created_at: string | null;
 }
 
@@ -1007,5 +1009,90 @@ export interface SecurityReportDetail {
 // Get detailed security report (recruiter)
 export const getSecurityReportDetail = async (interviewId: string): Promise<SecurityReportDetail> => {
   const response = await api.get<SecurityReportDetail>(`/ai-interview/security/${interviewId}`);
+  return response.data;
+};
+
+// ========== CODING SESSION API ==========
+
+export interface CodingQuestion {
+  id: string;
+  title: string;
+  description: string;
+  function_name: string;
+  difficulty: string;
+  visible_testcases: string | any[];
+  hidden_testcases: string | any[];
+}
+
+export interface CodingSession {
+  session_id: string;
+  questions: CodingQuestion[];
+  current_question_index: number;
+  status: string;
+  submissions?: any[];
+  created_at?: string;
+}
+
+export interface CodeExecutionResult {
+  stdout?: string;
+  stderr?: string;
+  code?: number;
+  error?: string;
+}
+
+export interface CodeSubmissionResult {
+  success: boolean;
+  test_results: {
+    visible: any[];
+    hidden: any[];
+    passed: number;
+    failed: number;
+    total: number;
+  };
+  next_question_index: number;
+  session_status: string;
+}
+
+// Start a new coding session
+export const startCodingSession = async (jobId: number): Promise<CodingSession> => {
+  const response = await api.post<CodingSession>('/coding/session/start', { job_id: jobId });
+  return response.data;
+};
+
+// Get coding session details
+export const getCodingSession = async (sessionId: string): Promise<CodingSession> => {
+  const response = await api.get<CodingSession>(`/coding/session/${sessionId}`);
+  return response.data;
+};
+
+// Execute code (unlimited runs for test)
+export const executeCode = async (
+  sessionId: string,
+  code: string,
+  language: string = 'python',
+  stdin: string = ''
+): Promise<CodeExecutionResult> => {
+  const response = await api.post<CodeExecutionResult>('/coding/execute', {
+    session_id: sessionId,
+    code,
+    language,
+    stdin,
+  });
+  return response.data;
+};
+
+// Submit code (once per question)
+export const submitCode = async (
+  sessionId: string,
+  questionIndex: number,
+  code: string,
+  language: string = 'python'
+): Promise<CodeSubmissionResult> => {
+  const response = await api.post<CodeSubmissionResult>('/coding/submit', {
+    session_id: sessionId,
+    question_index: questionIndex,
+    code,
+    language,
+  });
   return response.data;
 };

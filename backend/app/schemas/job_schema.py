@@ -7,6 +7,7 @@ class JobCreate(BaseModel):
     experience_min: Optional[int] = None
     experience_max: Optional[int] = None
     difficulty: Optional[str] = None
+    dsa_round: Optional[bool] = False
 
 
 class JobUpdate(BaseModel):

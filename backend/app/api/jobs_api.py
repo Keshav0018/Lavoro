@@ -42,7 +42,10 @@ def create_job(
         experience_max=data.experience_max,
         difficulty=data.difficulty,
         status="draft",
+        dsa_round=data.dsa_round,
     )
+
+    print(job.dsa_round)
 
     db.add(job)
     db.commit()

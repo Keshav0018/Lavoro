@@ -11,6 +11,8 @@ from app.models.interview_session_model import InterviewSession
 from app.models.interview_result_model import InterviewResult
 from app.models.interview_events_model import InterviewEvent
 from app.models.interview_security_report_model import InterviewSecurityReport
+from app.models.coding_session_model import CodingSession
+from app.models.code_submission_model import CodeSubmission
 from fastapi.staticfiles import StaticFiles
 
 # Routers
@@ -25,6 +27,7 @@ from app.api.shortlist_api import router as shortlist_router
 from app.api.ai_interview_api import router as ai_interview_router
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.interview_event import router as interview_event_router
+from app.api.coding_api import router as coding_router
 
 
 
@@ -78,6 +81,7 @@ app.include_router(jobs_api.router)
 app.include_router(shortlist_router)
 app.include_router(ai_interview_router)
 app.include_router(interview_event_router)
+app.include_router(coding_router)
 
 
 

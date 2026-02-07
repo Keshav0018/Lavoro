@@ -30,6 +30,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
     experience_min: 0,
     experience_max: 0,
     difficulty: "",
+    dsa_round: false,
   });
 
   const [description, setDescription] = useState("");
@@ -53,10 +54,16 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
   if (!isOpen) return null;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
+    const target = e.target;
+    const value = target.value;
+    const name = target.name;
+    const isCheckbox = (target as HTMLInputElement).type === 'checkbox';
+    const checked = (target as HTMLInputElement).checked;
+
     setFormData((prev) => ({
       ...prev,
-      [name]: name.includes("experience") ? parseInt(value) || 0 : value,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      [name]: isCheckbox ? checked : (name.includes("experience") ? parseInt(value) || 0 : value),
     }));
   };
 
@@ -251,6 +258,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
       experience_min: 0,
       experience_max: 0,
       difficulty: "",
+      dsa_round: false,
     });
     setDescription("");
     setInterviewSetup({
@@ -401,6 +409,22 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                     className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all"
                   />
                 </div>
+              </div>
+
+              <div className="mt-6">
+                 <label className="flex items-center gap-3 p-4 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors">
+                  <input
+                    type="checkbox"
+                    name="dsa_round"
+                    checked={formData.dsa_round}
+                    onChange={handleInputChange}
+                    className="w-5 h-5 text-emerald-600 rounded focus:ring-emerald-500 border-gray-300"
+                  />
+                  <div>
+                    <span className="font-medium text-gray-900">Include DSA Round</span>
+                    <p className="text-sm text-gray-500">Enable a coding assessment round for this position</p>
+                  </div>
+                </label>
               </div>
             </section>
           )}
@@ -636,6 +660,13 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                       <p className="font-semibold text-gray-900">{formData.difficulty}</p>
                     </div>
                   )}
+
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">DSA Round</p>
+                    <p className={`font-semibold ${formData.dsa_round ? 'text-emerald-700' : 'text-gray-500'}`}>
+                      {formData.dsa_round ? 'Included' : 'Not Included'}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="pt-6 border-t border-gray-100">
