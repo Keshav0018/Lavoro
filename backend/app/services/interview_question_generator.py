@@ -31,6 +31,11 @@ RULES:
 3. Technical questions need: reference_answers (2 short answers), keywords (8 words), max_marks: 10
 4. Behavioral questions need only: type and max_marks: 10
 
+NOTE:
+1. Behavioral questions should be questions based on the hypothetical situations and not on projects.
+eg. Tell me if you get a bug 10 mins before the final deployement and it is not a easy one how will you tackle it?
+
+
 RESPOND WITH ONLY THIS JSON FORMAT (no explanation, no markdown):
 {"questions":{"Q1 text":{"type":"technical","reference_answers":["ans1","ans2"],"keywords":["k1","k2","k3","k4","k5","k6","k7","k8"],"max_marks":10},"Q2 text":{"type":"behavioral","max_marks":10}}}"""
 
