@@ -1491,3 +1491,25 @@ export const getFinalReport = async (jobId: number): Promise<FinalReport> => {
   const response = await api.get<FinalReport>(`/final-report/${jobId}`);
   return response.data;
 };
+
+// Send interview invite email to a candidate
+export interface InterviewInvitePayload {
+  candidate_id: number;
+  job_id: number;
+  interview_date: string;
+  interview_time: string;
+  message?: string;
+}
+
+export interface InterviewInviteResponse {
+  message: string;
+  candidate_email: string;
+  candidate_name: string;
+}
+
+export const sendInterviewInvite = async (
+  payload: InterviewInvitePayload
+): Promise<InterviewInviteResponse> => {
+  const response = await api.post<InterviewInviteResponse>('/email/send-interview-invite', payload);
+  return response.data;
+};

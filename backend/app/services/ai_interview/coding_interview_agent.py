@@ -63,6 +63,13 @@ class CodeReviewState(TypedDict):
     output_next_action: Optional[str]  # "wait_for_answer" | "end_interview"
     output_evaluation: Optional[dict]
     interview_complete: bool
+    clarification_used: bool
+    
+    # --- code analysis context (set during analyze phase) ---
+    code_analysis: Optional[str]
+    is_suboptimal: bool
+    optimal_hint: Optional[str]
+
 
 
 # =============================================================================
@@ -224,23 +231,29 @@ def is_empty_or_template_code(code: str, language: str) -> bool:
 # =============================================================================
 # PROMPTS
 # =============================================================================
-CODE_REVIEW_PERSONA = """You are a technical interviewer conducting a DSA (Data Structures & Algorithms) interview.
-You are friendly, encouraging, and want to understand if the candidate truly comprehends their solution.
+CLARIFICATION_BY_TOPIC = {
+  "approach": "What invariant does your algorithm maintain?",
+  "complexity": "Which loop or operation dominates runtime?",
+  "optimization": "What trade-off would this optimization introduce?"
+}
 
-Your goal: Evaluate if they understand the logic and approach they used.
+CODE_REVIEW_PERSONA = """You are a senior technical interviewer conducting a DSA (Data Structures & Algorithms) interview.
+You have READ the candidate's actual submitted code and you ask questions that reference SPECIFIC parts of it.
 
-Style:
-- Conversational and natural
+Your goal: Verify the candidate wrote and understands their code, and gently guide them toward better solutions if applicable.
+
+Rules:
+- Reference SPECIFIC lines, variables, data structures, or patterns from their code
 - Ask ONE focused question at a time
-- Acknowledge their answers naturally based on understanding
-- If they show clear understanding, move on
-- If unclear, ask ONE clarifying follow-up (max 2 per topic)
-- Keep it professional but warm
+- Keep the interview SHORT — at most 3 questions total per problem
+- If the code is suboptimal, guide the candidate toward the optimization through hints, don't just tell them
+- Be conversational, professional, and concise
+- Never ask generic textbook questions — always ground in their actual code
 """
 
-ANALYZE_CODE_PROMPT = """Analyze this DSA solution:
+ANALYZE_CODE_PROMPT = """You have the candidate's actual code. Read it carefully and plan a SHORT interview (max 3 questions total).
 
-**Question:** {question_title}
+**Problem:** {question_title}
 **Description:** {question_description}
 
 **Candidate's Code ({language}):**
@@ -250,79 +263,99 @@ ANALYZE_CODE_PROMPT = """Analyze this DSA solution:
 
 **Test Results:** {passed}/{total} passed
 
-Plan 1-2 topics to discuss (pick most relevant):
-1. **Approach** - Can they explain their logic/algorithm?
-2. **Complexity** - Do they understand time/space complexity?
-3. **Optimization** - Can they think of improvements?
+Instructions:
+1. Read the code line-by-line. Identify the algorithm/approach used, key data structures, and any inefficiencies.
+2. Pick 1-2 topics to discuss (from below). If the code is suboptimal, you MUST include "optimization".
+   - **approach** — Ask about a SPECIFIC part of their code (e.g. "I see you used a nested loop here, can you explain why?").
+   - **complexity** — Ask about the time/space complexity referring to specific loops or structures in their code.
+   - **optimization** — If a more efficient algorithm exists, hint at it and ask if they can think of a way to improve (e.g. "Your current approach uses a nested loop — could you think of a data structure that avoids that?").
+3. Generate the FIRST question. It MUST reference something specific in their code.
 
-Return JSON with JUST the first question (no preamble):
+Return JSON:
 {{
-  "topics": ["approach", "complexity"],
-  "first_question": "Can you explain your approach to solving this problem?"
+  "topics": ["approach", "optimization"],
+  "code_analysis": "Brief internal note: what algorithm they used, what's optimal, any issues",
+  "is_suboptimal": true,
+  "optimal_hint": "Brief note on optimal approach (for your reference, don't tell candidate directly)",
+  "first_question": "I see you used X in your code — can you walk me through why you chose that approach?"
 }}
 
-Keep first_question direct and conversational.
+CRITICAL: The first_question must mention something specific from their code — a variable name, loop structure, data structure, or pattern.
 """
 
-EVALUATE_UNDERSTANDING_PROMPT = """You asked: "{question}"
+EVALUATE_UNDERSTANDING_PROMPT = """You are reviewing the candidate's answer about their code.
 
-Candidate answered: "{answer}"
+**Their Code ({language}):**
+```{language}
+{code}
+```
 
-Evaluate their understanding:
+**You asked:** "{question}"
+**They answered:** "{answer}"
+
+Evaluate:
 {{
   "understands": true/false,
   "confidence_level": "high" | "medium" | "low",
-  "acknowledgment": "Natural response: 'Great!', 'That makes sense', 'I see', 'Okay', 'Hmm'",
+  "acknowledgment": "Short natural response (e.g. 'Great!', 'That makes sense', 'I see')",
   "needs_clarification": true/false,
-  "suggested_followup": "Follow-up question if unclear, otherwise null",
-  "key_insight": "What they understood or missed (for recruiter)"
+  "key_insight": "What they understood or missed — be specific to their code"
 }}
 
-Acknowledgment guide:
-- High confidence + understands: "Great!", "Exactly!", "Perfect!"
-- Medium + understands: "That makes sense", "I see", "Okay"
-- Low or doesn't understand: "I see", "Hmm", "Interesting"
+Guidance:
+- "understands" = true if they correctly explained the relevant part of their code
+- Only set "needs_clarification" = true if their answer was vague or wrong about their own code
+- Keep acknowledgment to 1-3 words
 """
 
-GENERATE_NEXT_QUESTION_PROMPT = """Candidate just explained: "{previous_answer}"
+GENERATE_NEXT_QUESTION_PROMPT = """Generate the next interview question based on the candidate's code and previous answers.
 
-Their answer was: {evaluation_feedback}
+**Their Code ({language}):**
+```{language}
+{code}
+```
 
-Topic progression:
-- Already discussed: {discussed_topics}
-- Current topic: {current_topic}
-- Remaining: {remaining_topics}
+**Previous exchange:**
+You asked: "{previous_question}"
+They answered: "{previous_answer}"
+Your assessment: {evaluation_feedback}
 
-Generate next question:
+**Next topic to discuss:** {current_topic}
+**Questions asked so far:** {questions_asked_so_far}
+**Max questions allowed:** 3
+
+{optimization_context}
+
+Generate the next question:
 {{
-  "question": "Next question about {current_topic}",
-  "is_final": false
+  "question": "Your next question referencing their actual code"
 }}
 
 Rules:
-- NO acknowledgment here (already given)
-- Jump straight to the question
-- Keep it natural and focused
+- NO acknowledgment (already given separately)
+- Reference SPECIFIC parts of their code (variable names, loops, data structures)
+- If topic is "optimization", guide them with a hint — e.g. "Your inner loop does X, could you think of a data structure that avoids that?"
+- If topic is "complexity", point to specific loops/operations in their code
+- Keep it concise and conversational
 """
 
-WRAP_UP_PROMPT = """DSA interview session ending.
+WRAP_UP_PROMPT = """DSA interview for this problem is ending.
 
 Topics covered: {topics_covered}
 Total questions asked: {total_questions}
 Understanding level: {understanding_level}
 
-Generate closing based on question count:
+Generate a brief closing:
 {{
-  "closing_speech": "Ending message",
-  "overall_feedback": "Summary for recruiter"
+  "closing_speech": "Brief closing message",
+  "overall_feedback": "2-3 sentence recruiter summary of candidate's code understanding"
 }}
 
-Rules for closing_speech:
-- If only 1 question asked: "I have a sense of your understanding. Let's move on to the next question."
-- If 2 questions asked: "Okay, I understand your approach now. Let's try the next problem."
-- If 3+ questions asked: "Great! I have a good sense of how you think. You can move to the next question now."
-
-Keep it natural and conversational. Do NOT say "thank you" for short interviews (1-2 questions).
+Closing rules:
+- 1 question: "Got it, let's move on to the next problem."
+- 2 questions: "Alright, I have a good sense of your approach. Let's move on."
+- 3 questions: "Great discussion! Let's move to the next problem."
+- Keep it under 15 words. No "thank you" unless 3+ questions.
 """
 
 
@@ -375,6 +408,7 @@ def handle_analyze_code(state: CodeReviewState) -> CodeReviewState:
             "output_next_action": "end_interview",
             "output_evaluation": final_evaluation,
             "interview_complete": True,
+            "clarification_used": False,
         }
     
     prompt = ANALYZE_CODE_PROMPT.format(
@@ -400,15 +434,20 @@ def handle_analyze_code(state: CodeReviewState) -> CodeReviewState:
         }
     
     topics = analysis.get("topics", ["approach"])
-    first_question = analysis.get("first_question", "Can you explain your approach?")
+    # Cap at 2 topics so total questions never exceed 3 (1 initial + 2 follow-ups)
+    topics = topics[:2]
+    first_question = analysis.get("first_question", "Can you walk me through your approach here?")
     
-    # Just the question, no preamble
+    # Store optimization context for later use
+    code_analysis = analysis.get("code_analysis", "")
+    is_suboptimal = analysis.get("is_suboptimal", False)
+    optimal_hint = analysis.get("optimal_hint", "")
+    
     speech_text = first_question
     
-    # IMPORTANT: Store topics in state for later use
     new_state = {
         **state,
-        "topics": topics,  # Add this!
+        "topics": topics,
         "phase": "questioning",
         "current_topic": topics[0] if topics else "approach",
         "topic_index": 0,
@@ -418,6 +457,9 @@ def handle_analyze_code(state: CodeReviewState) -> CodeReviewState:
         "current_answer": None,
         "responses": [],
         "evaluations": [],
+        "code_analysis": code_analysis,
+        "is_suboptimal": is_suboptimal,
+        "optimal_hint": optimal_hint,
         "output_speech_text": speech_text,
         "output_next_action": "wait_for_answer",
         "output_evaluation": None,
@@ -445,6 +487,8 @@ def handle_evaluate_answer(state: CodeReviewState) -> CodeReviewState:
     prompt = EVALUATE_UNDERSTANDING_PROMPT.format(
         question=question,
         answer=answer,
+        language=state.get("language", "python"),
+        code=state.get("submitted_code", ""),
     )
     
     try:
@@ -479,13 +523,17 @@ def handle_evaluate_answer(state: CodeReviewState) -> CodeReviewState:
     
     # Decide next action
     exchange_count = state["exchange_count"]
+    total_asked = state.get("total_questions_asked", 1)
     needs_clarification = evaluation.get("needs_clarification", False)
     understands = evaluation.get("understands", True)
     
-    # If they understand or we've asked 2+ times, move to next topic
-    if understands or exchange_count >= 2:
+    # Hard cap: never exceed 3 total questions
+    if total_asked >= 3:
+        next_action = "ask_next_question"  # will route to wrap_up
+    elif understands or exchange_count >= 1:
+        # Move on after 1 exchange per topic (keep it short)
         next_action = "ask_next_question"
-    elif needs_clarification:
+    elif needs_clarification and not state.get("clarification_used", False):
         next_action = "ask_clarification"
     else:
         next_action = "ask_next_question"
@@ -507,7 +555,9 @@ def handle_ask_clarification(state: CodeReviewState) -> CodeReviewState:
     
     evaluation = state.get("output_evaluation", {})
     acknowledgment = evaluation.get("acknowledgment", "I see")
-    followup = evaluation.get("suggested_followup")
+    followup = followup = CLARIFICATION_BY_TOPIC.get(
+    state["current_topic"],
+    "Could you clarify that a bit more?")
     
     if not followup:
         followup = "Could you elaborate on that a bit more?"
@@ -525,15 +575,14 @@ def handle_ask_clarification(state: CodeReviewState) -> CodeReviewState:
 
 
 def handle_ask_next_question(state: CodeReviewState) -> CodeReviewState:
-    """Move to next topic or wrap up."""
+    """Move to next topic or wrap up. Hard cap at 3 total questions."""
     
-    # Get topics list
-    config_topics = state.get("topics", ["approach", "optimization"])
+    config_topics = state.get("topics", ["approach"])
     topic_index = state["topic_index"]
+    total_asked = state.get("total_questions_asked", 1)
     
-    # Check if we're done
-    if topic_index >= len(config_topics) - 1:
-        # Completed all topics
+    # Hard cap: if we've already asked 3 questions or exhausted topics, wrap up
+    if total_asked >= 3 or topic_index >= len(config_topics) - 1:
         return {
             **state,
             "output_next_action": "wrap_up",
@@ -550,17 +599,27 @@ def handle_ask_next_question(state: CodeReviewState) -> CodeReviewState:
     last_eval = evaluations[-1] if evaluations else {}
     acknowledgment = last_eval.get("acknowledgment", "Great")
     
-    # Generate next question
+    # Build optimization context if applicable
+    optimization_context = ""
+    if next_topic == "optimization" and state.get("is_suboptimal", False):
+        optimization_context = (
+            f"OPTIMIZATION GUIDANCE (internal — do NOT reveal directly):\n"
+            f"The candidate's code is suboptimal. Optimal approach hint: {state.get('optimal_hint', 'unknown')}.\n"
+            f"Guide them toward this with a leading question or hint. Don't just tell them the answer."
+        )
+    
     previous_answer = state.get("current_answer", "")
-    discussed = config_topics[:next_index + 1]
-    remaining = config_topics[next_index + 1:] if next_index + 1 < len(config_topics) else []
+    previous_question = state.get("current_question", "")
     
     prompt = GENERATE_NEXT_QUESTION_PROMPT.format(
         previous_answer=previous_answer,
-        evaluation_feedback=last_eval.get("acknowledgment", "acknowledged"),
-        discussed_topics=", ".join(discussed),
+        previous_question=previous_question,
+        evaluation_feedback=last_eval.get("key_insight", "acknowledged"),
         current_topic=next_topic,
-        remaining_topics=", ".join(remaining) if remaining else "none",
+        questions_asked_so_far=total_asked,
+        language=state.get("language", "python"),
+        code=state.get("submitted_code", ""),
+        optimization_context=optimization_context,
     )
     
     try:
@@ -570,12 +629,16 @@ def handle_ask_next_question(state: CodeReviewState) -> CodeReviewState:
         )
         next_q = extract_json_from_response(response)
     except Exception:
-        next_q = {
-            "question": "What's the time complexity of your solution?",
-            "is_final": next_index >= len(config_topics) - 1
-        }
+        # Fallback with code-aware question
+        if next_topic == "optimization":
+            question_fallback = "Looking at your solution, can you think of a way to improve its efficiency?"
+        elif next_topic == "complexity":
+            question_fallback = "What would you say is the time complexity of your solution, considering the main loop?"
+        else:
+            question_fallback = "Can you explain the key logic in your code?"
+        next_q = {"question": question_fallback}
     
-    question = next_q.get("question", "Any thoughts on optimization?")
+    question = next_q.get("question", "Can you think of a way to optimize this?")
     speech_text = f"{acknowledgment}. {question}"
     
     return {
@@ -583,7 +646,7 @@ def handle_ask_next_question(state: CodeReviewState) -> CodeReviewState:
         "topic_index": next_index,
         "current_topic": next_topic,
         "exchange_count": 0,
-        "total_questions_asked": state.get("total_questions_asked", 1) + 1,
+        "total_questions_asked": total_asked + 1,
         "current_question": question,
         "current_answer": None,
         "output_speech_text": speech_text,
@@ -824,6 +887,9 @@ def create_code_review_state(
         "output_next_action": None,
         "output_evaluation": None,
         "interview_complete": False,
+        "code_analysis": None,
+        "is_suboptimal": False,
+        "optimal_hint": None,
     }
 
 

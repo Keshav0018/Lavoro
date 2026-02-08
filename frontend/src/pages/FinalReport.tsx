@@ -20,10 +20,16 @@ import {
   Shield,
   Flag,
   ChevronRight,
+  Mail,
+  Calendar,
+  Clock,
+  Send,
+  X,
 } from "lucide-react";
 import {
   getJobsWithFinalReport,
   getFinalReport,
+  sendInterviewInvite,
   type FinalReportJob,
   type FinalReport,
   type CandidateReport,
@@ -115,10 +121,38 @@ function DimensionRow({ icon: Icon, label, score, color }: {
 
 // ─── Candidate Row ───────────────────────────────────────────────────────
 
-function CandidateCard({ candidate, hasDsa }: { candidate: CandidateReport; hasDsa: boolean }) {
+function CandidateCard({ candidate, hasDsa, jobId, jobTitle }: { candidate: CandidateReport; hasDsa: boolean; jobId: number; jobTitle: string }) {
   const [expanded, setExpanded] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const [inviteDate, setInviteDate] = useState("");
+  const [inviteTime, setInviteTime] = useState("10:00 AM");
+  const [inviteMessage, setInviteMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const perf = performanceLevelConfig[candidate.aggregate.performance_level] || performanceLevelConfig.average;
   const rec = recommendationConfig[candidate.aggregate.hiring_recommendation] || recommendationConfig.maybe;
+
+  const handleSendInvite = async () => {
+    if (!inviteDate || !inviteTime) return;
+    setSending(true);
+    setSendError(null);
+    try {
+      await sendInterviewInvite({
+        candidate_id: candidate.candidate_id,
+        job_id: jobId,
+        interview_date: inviteDate,
+        interview_time: inviteTime,
+        message: inviteMessage || undefined,
+      });
+      setSent(true);
+      setShowInvite(false);
+    } catch {
+      setSendError("Failed to send invite. Please try again.");
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden transition-shadow hover:shadow-md">
@@ -156,7 +190,91 @@ function CandidateCard({ candidate, hasDsa }: { candidate: CandidateReport; hasD
           {expanded ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
           {expanded ? "Hide" : "View Details"}
         </button>
+
+        {/* Invite button */}
+        {sent ? (
+          <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Invited
+          </span>
+        ) : (
+          <button
+            onClick={() => setShowInvite(!showInvite)}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-all ${
+              showInvite
+                ? "bg-blue-600 text-white hover:bg-blue-700"
+                : "bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200"
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5" />
+            {showInvite ? "Cancel" : "Send Invite"}
+          </button>
+        )}
       </div>
+
+      {/* ── Invite Form ────────────────────────── */}
+      {showInvite && !sent && (
+        <div className="border-t border-blue-100 bg-blue-50/50 px-5 py-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Mail className="w-4 h-4 text-blue-600" />
+            <span className="text-sm font-semibold text-slate-800">Send Interview Invite</span>
+            <span className="text-xs text-slate-500">to {candidate.candidate_email}</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div>
+              <label className="text-[11px] font-medium text-slate-600 mb-1 block">
+                <Calendar className="w-3 h-3 inline mr-1" />Interview Date *
+              </label>
+              <input
+                type="date"
+                value={inviteDate}
+                onChange={(e) => setInviteDate(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-white"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-medium text-slate-600 mb-1 block">
+                <Clock className="w-3 h-3 inline mr-1" />Interview Time *
+              </label>
+              <select
+                value={inviteTime}
+                onChange={(e) => setInviteTime(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-white"
+              >
+                {["9:00 AM","9:30 AM","10:00 AM","10:30 AM","11:00 AM","11:30 AM","12:00 PM","12:30 PM","1:00 PM","1:30 PM","2:00 PM","2:30 PM","3:00 PM","3:30 PM","4:00 PM","4:30 PM","5:00 PM","5:30 PM","6:00 PM"].map(t => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="mb-3">
+            <label className="text-[11px] font-medium text-slate-600 mb-1 block">Custom Message (optional)</label>
+            <textarea
+              value={inviteMessage}
+              onChange={(e) => setInviteMessage(e.target.value)}
+              rows={2}
+              placeholder={`We were impressed by your performance and would love to invite you for an interview for the ${jobTitle} role...`}
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-white resize-none"
+            />
+          </div>
+
+          {sendError && (
+            <div className="flex items-center gap-1.5 text-xs text-red-600 mb-3">
+              <AlertCircle className="w-3.5 h-3.5" /> {sendError}
+            </div>
+          )}
+
+          <button
+            onClick={handleSendInvite}
+            disabled={!inviteDate || !inviteTime || sending}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          >
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {sending ? "Sending..." : "Send Interview Invite"}
+          </button>
+        </div>
+      )}
 
       {/* ── Expanded ───────────────────────────── */}
       {expanded && (
@@ -433,6 +551,8 @@ export default function FinalReportPage() {
                   key={candidate.candidate_id}
                   candidate={candidate}
                   hasDsa={report.has_dsa_round}
+                  jobId={report.job_id}
+                  jobTitle={report.job_title}
                 />
               ))}
             </div>

@@ -1604,7 +1604,7 @@ fn main() {
                       startListening();
                     }}
                     disabled={aiInterviewPhase === "speaking" || aiInterviewPhase === "processing"}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-teal-600 hover:bg-teal-700 text-black rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Mic className="w-5 h-5" />
                     Start Speaking
@@ -1616,7 +1616,7 @@ fn main() {
                         console.log("Stop & Submit button clicked");
                         handleSubmitAnswer();
                       }}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-black rounded-lg font-medium transition-all"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-all"
                     >
                       <Send className="w-5 h-5" />
                       Stop & Submit Answer
