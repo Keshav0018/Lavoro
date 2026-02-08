@@ -42,7 +42,10 @@ def create_job(
         experience_max=data.experience_max,
         difficulty=data.difficulty,
         status="draft",
+        dsa_round=data.dsa_round,
     )
+
+    print(job.dsa_round)
 
     db.add(job)
     db.commit()
@@ -122,6 +125,44 @@ def get_jobs_in_application_stage(
         Job.recruiter_id == recruiter.id,
         Job.stage == "application"
     ).all()
+    
+    # Get application counts
+    application_counts = dict(
+        db.query(JobApplication.job_id, func.count(JobApplication.id))
+        .filter(JobApplication.job_id.in_([job.id for job in jobs]))
+        .group_by(JobApplication.job_id)
+        .all()
+    )
+    
+    result = []
+    for job in jobs:
+        result.append({
+            "id": job.id,
+            "title": job.title,
+            "role_level": job.role_level,
+            "applicants": application_counts.get(job.id, 0),
+        })
+    
+    return result
+
+
+# =====================================================
+# 2.6️⃣ GET ALL RECRUITER JOBS (FOR AI INTERVIEW)
+# -----------------------------------------------------
+# Fetches all jobs for the recruiter regardless of stage.
+# Used for AI Interview Results page.
+# =====================================================
+@router.get("/all-jobs")
+def get_all_recruiter_jobs(
+    db: Session = Depends(get_db),
+    current=Depends(get_current_user),
+):
+    """Get all jobs for the current recruiter (for AI Interview Results)."""
+    recruiter = current["user"]
+    
+    jobs = db.query(Job).filter(
+        Job.recruiter_id == recruiter.id
+    ).order_by(Job.created_at.desc()).all()
     
     # Get application counts
     application_counts = dict(

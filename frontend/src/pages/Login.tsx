@@ -57,42 +57,42 @@ export default function Login() {
       <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12">
         <div>
           <Link to="/landing" className="flex items-center gap-2">
-            <Rocket className="w-10 h-10 text-emerald-400" />
-            <span className="text-3xl font-bold text-white">CoCode</span>
+            <Rocket className="w-10 h-10 text-teal-600" />
+            <span className="text-3xl font-bold text-gray-900">LAVORO</span>
           </Link>
         </div>
         
         <div className="max-w-lg">
-          <h1 className="text-5xl font-bold text-emerald-950 mb-6 leading-tight">
-            Welcome <span className="text-emerald-700">back</span>
+          <h1 className="text-4xl font-semibold text-slate-900 mb-6 leading-tight tracking-tight">
+            Welcome <span className="text-teal-600">back</span>
           </h1>
-          <p className="text-xl text-emerald-900/80 mb-8">
+          <p className="text-lg text-slate-600 mb-8">
             Sign in to continue managing your recruitment pipeline with AI-powered insights.
           </p>
           
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-600/20 rounded-full flex items-center justify-center">
-                <ArrowRight className="w-5 h-5 text-emerald-700" />
+              <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center">
+                <ArrowRight className="w-5 h-5 text-teal-600" />
               </div>
-              <span className="text-emerald-900">Access your candidate pipeline</span>
+              <span className="text-slate-700">Access your candidate pipeline</span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-600/20 rounded-full flex items-center justify-center">
-                <ArrowRight className="w-5 h-5 text-emerald-700" />
+              <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center">
+                <ArrowRight className="w-5 h-5 text-teal-600" />
               </div>
-              <span className="text-emerald-900">Review AI interview results</span>
+              <span className="text-slate-700">Review AI interview results</span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-600/20 rounded-full flex items-center justify-center">
-                <ArrowRight className="w-5 h-5 text-emerald-700" />
+              <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center">
+                <ArrowRight className="w-5 h-5 text-teal-600" />
               </div>
-              <span className="text-emerald-900">Continue your hiring journey</span>
+              <span className="text-slate-700">Continue your hiring journey</span>
             </div>
           </div>
         </div>
         
-        <p className="text-emerald-800/60 text-sm">© 2026 CoCode. All rights reserved.</p>
+        <p className="text-slate-500 text-sm">© 2026 LAVORO. All rights reserved.</p>
       </div>
 
       {/* Right Side - Login Form */}
@@ -100,14 +100,14 @@ export default function Login() {
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center justify-center gap-2 mb-8">
-            <Rocket className="w-8 h-8 text-emerald-600" />
-            <span className="text-2xl font-bold text-emerald-900">CoCode</span>
+            <Rocket className="w-8 h-8 text-teal-600" />
+            <span className="text-2xl font-bold text-slate-900">LAVORO</span>
           </div>
 
           <div className="glass-card p-8">
             <div className="text-center mb-6">
-              <h2 className="text-3xl font-bold text-card-foreground mb-2">Sign In</h2>
-              <p className="text-muted-foreground">Welcome back! Please enter your details.</p>
+              <h2 className="text-2xl font-semibold text-slate-900 mb-2">Sign In</h2>
+              <p className="text-slate-600">Welcome back! Please enter your details.</p>
             </div>
 
             {/* Error Message */}
@@ -121,11 +121,11 @@ export default function Login() {
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Email */}
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-card-foreground mb-2">
+                <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-600" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-teal-500" />
                   <input
                     type="email"
                     id="email"
@@ -133,7 +133,7 @@ export default function Login() {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="you@company.com"
-                    className="w-full pl-10 pr-4 py-3 bg-white/60 border border-emerald-200/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all text-card-foreground placeholder:text-muted-foreground"
+                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all text-slate-900 placeholder:text-slate-400"
                     required
                   />
                 </div>
@@ -141,11 +141,11 @@ export default function Login() {
 
               {/* Password */}
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-card-foreground mb-2">
+                <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-600" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-teal-500" />
                   <input
                     type={showPassword ? "text" : "password"}
                     id="password"
@@ -153,13 +153,13 @@ export default function Login() {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="Enter your password"
-                    className="w-full pl-10 pr-12 py-3 bg-white/60 border border-emerald-200/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all text-card-foreground placeholder:text-muted-foreground"
+                    className="w-full pl-10 pr-12 py-3 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all text-slate-900 placeholder:text-slate-400"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600 hover:text-emerald-700"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -174,11 +174,11 @@ export default function Login() {
                     name="rememberMe"
                     checked={formData.rememberMe}
                     onChange={handleChange}
-                    className="w-4 h-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500/30"
+                    className="w-4 h-4 rounded border-slate-300 text-teal-500 focus:ring-teal-500/30"
                   />
-                  <span className="text-sm text-muted-foreground">Remember me</span>
+                  <span className="text-sm text-slate-600">Remember me</span>
                 </label>
-                <Link to="/forgot-password" className="text-sm text-emerald-600 hover:text-emerald-700 font-medium">
+                <Link to="/forgot-password" className="text-sm text-teal-600 hover:text-teal-700 font-medium">
                   Forgot password?
                 </Link>
               </div>
@@ -187,11 +187,11 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full py-3 rounded-xl font-semibold transition-all shadow-lg flex items-center justify-center gap-2 ${
+                className={`w-full py-3 rounded-lg font-medium transition-all shadow-md flex items-center justify-center gap-2 ${
                   loading
-                    ? "bg-emerald-400 cursor-not-allowed"
-                    : "bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/20 hover:shadow-emerald-600/30"
-                } text-white`}
+                    ? "bg-teal-400 cursor-not-allowed"
+                    : "bg-teal-600 hover:bg-teal-700"
+                } text-black`}
               >
                 {loading ? (
                   <>
@@ -207,9 +207,9 @@ export default function Login() {
             </form>
 
             {/* Sign Up Link */}
-            <p className="text-center mt-6 text-muted-foreground">
+            <p className="text-center mt-6 text-slate-600">
               Don't have an account?{" "}
-              <Link to="/signup" className="text-emerald-600 hover:text-emerald-700 font-semibold">
+              <Link to="/signup" className="text-teal-600 hover:text-teal-700 font-semibold">
                 Sign up
               </Link>
             </p>

@@ -137,10 +137,10 @@ export default function MapProjects() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-teal-50 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 text-emerald-400 animate-spin mx-auto mb-4" />
-          <p className="text-white/70">Loading your projects and repositories...</p>
+          <Loader2 className="w-12 h-12 text-teal-500 animate-spin mx-auto mb-4" />
+          <p className="text-gray-500">Loading your projects and repositories...</p>
         </div>
       </div>
     );
@@ -148,21 +148,21 @@ export default function MapProjects() {
 
   if (projects.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-teal-50 flex items-center justify-center p-4">
         <div className="bg-white/95 backdrop-blur-xl rounded-2xl p-8 max-w-md text-center shadow-2xl">
           {/* Success Animation */}
           <div className="relative w-20 h-20 mx-auto mb-6">
-            <div className="absolute inset-0 bg-emerald-400 rounded-full animate-ping opacity-25"></div>
-            <div className="relative w-20 h-20 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-full flex items-center justify-center shadow-lg">
-              <CheckCircle className="w-10 h-10 text-white" />
+            <div className="absolute inset-0 bg-teal-400 rounded-full animate-ping opacity-25"></div>
+            <div className="relative w-20 h-20 bg-gradient-to-br from-teal-400 to-teal-600 rounded-full flex items-center justify-center shadow-lg">
+              <CheckCircle className="w-10 h-10 text-black" />
             </div>
           </div>
           
           <h2 className="text-2xl font-bold text-gray-900 mb-2">🎉 Application Complete!</h2>
           
-          <div className="bg-emerald-50 rounded-xl p-4 mb-4 text-left">
-            <p className="text-emerald-800 font-medium mb-2">What we've received:</p>
-            <ul className="text-sm text-emerald-700 space-y-1">
+          <div className="bg-teal-50 rounded-xl p-4 mb-4 text-left">
+            <p className="text-teal-800 font-medium mb-2">What we've received:</p>
+            <ul className="text-sm text-teal-700 space-y-1">
               <li className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4" /> Your resume has been uploaded
               </li>
@@ -177,7 +177,7 @@ export default function MapProjects() {
           </p>
           <button
             onClick={handleFinish}
-            className="w-full py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl font-semibold hover:from-emerald-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2"
+            className="w-full py-3 bg-gradient-to-r from-teal-500 to-teal-600 text-black rounded-xl font-semibold hover:from-teal-600 hover:to-teal-700 transition-all shadow-lg flex items-center justify-center gap-2"
           >
             View My Applications
             <ArrowRight className="w-5 h-5" />
@@ -189,21 +189,21 @@ export default function MapProjects() {
 
   if (isComplete) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-teal-50 flex items-center justify-center p-4">
         <div className="bg-white/95 backdrop-blur-xl rounded-2xl p-8 max-w-md text-center shadow-2xl">
           {/* Success Animation */}
           <div className="relative w-20 h-20 mx-auto mb-6">
-            <div className="absolute inset-0 bg-emerald-400 rounded-full animate-ping opacity-25"></div>
-            <div className="relative w-20 h-20 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-full flex items-center justify-center shadow-lg">
-              <CheckCircle className="w-10 h-10 text-white" />
+            <div className="absolute inset-0 bg-teal-400 rounded-full animate-ping opacity-25"></div>
+            <div className="relative w-20 h-20 bg-gradient-to-br from-teal-400 to-teal-600 rounded-full flex items-center justify-center shadow-lg">
+              <CheckCircle className="w-10 h-10 text-black" />
             </div>
           </div>
           
           <h2 className="text-2xl font-bold text-gray-900 mb-2">🎉 Application Complete!</h2>
           
-          <div className="bg-emerald-50 rounded-xl p-4 mb-4 text-left">
-            <p className="text-emerald-800 font-medium mb-2">What we've received:</p>
-            <ul className="text-sm text-emerald-700 space-y-1">
+          <div className="bg-teal-50 rounded-xl p-4 mb-4 text-left">
+            <p className="text-teal-800 font-medium mb-2">What we've received:</p>
+            <ul className="text-sm text-teal-700 space-y-1">
               <li className="flex items-center gap-2">
                 <CheckCircle className="w-4 h-4" /> Your resume has been uploaded
               </li>
@@ -225,7 +225,7 @@ export default function MapProjects() {
           
           <button
             onClick={handleFinish}
-            className="w-full py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl font-semibold hover:from-emerald-600 hover:to-emerald-700 transition-all shadow-lg flex items-center justify-center gap-2"
+            className="w-full py-3 bg-gradient-to-r from-teal-500 to-teal-600 text-black rounded-xl font-semibold hover:from-teal-600 hover:to-teal-700 transition-all shadow-lg flex items-center justify-center gap-2"
           >
             View My Applications
             <ArrowRight className="w-5 h-5" />
@@ -236,30 +236,30 @@ export default function MapProjects() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-4 md:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-teal-50 p-4 md:p-8">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-xl flex items-center justify-center">
-              <Github className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 bg-teal-50 backdrop-blur-sm rounded-xl flex items-center justify-center">
+              <Github className="w-6 h-6 text-gray-900" />
             </div>
-            <h1 className="text-3xl font-bold text-white">Map Your Projects</h1>
+            <h1 className="text-3xl font-bold text-gray-900">Map Your Projects</h1>
           </div>
-          <p className="text-emerald-200/80 max-w-xl mx-auto">
+          <p className="text-gray-600 max-w-xl mx-auto">
             Link your resume projects to GitHub repositories. This helps us verify your contributions and assess your technical skills.
           </p>
         </div>
 
         {/* Progress */}
         <div className="mb-8">
-          <div className="flex items-center justify-between text-sm text-white/70 mb-2">
+          <div className="flex items-center justify-between text-sm text-gray-500 mb-2">
             <span>Progress</span>
             <span>{currentProjectIndex + 1} of {projects.length} projects</span>
           </div>
-          <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
             <div 
-              className="h-full bg-emerald-400 transition-all duration-500"
+              className="h-full bg-teal-500 transition-all duration-500"
               style={{ width: `${((currentProjectIndex) / projects.length) * 100}%` }}
             />
           </div>
@@ -270,8 +270,8 @@ export default function MapProjects() {
           {/* Left: Current Project */}
           <div className="bg-white/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
-                <FolderGit2 className="w-5 h-5 text-emerald-600" />
+              <div className="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                <FolderGit2 className="w-5 h-5 text-teal-600" />
               </div>
               <div>
                 <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Current Project</p>
@@ -292,7 +292,7 @@ export default function MapProjects() {
                   {currentProject.technologies.map((tech, idx) => (
                     <span 
                       key={idx}
-                      className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-sm font-medium"
+                      className="px-3 py-1 bg-teal-50 text-teal-700 rounded-full text-sm font-medium"
                     >
                       {tech}
                     </span>
@@ -303,7 +303,7 @@ export default function MapProjects() {
 
             {/* Selected Repo Display */}
             {selectedRepo && (
-              <div className="bg-emerald-50 border-2 border-emerald-200 rounded-xl p-4 mb-4">
+              <div className="bg-teal-50 border-2 border-teal-200 rounded-xl p-4 mb-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Github className="w-5 h-5 text-gray-700" />
@@ -334,10 +334,10 @@ export default function MapProjects() {
               <button
                 onClick={handleMapRepo}
                 disabled={!selectedRepo || isMapping}
-                className={`flex-1 py-3 rounded-xl font-semibold text-white transition-all flex items-center justify-center gap-2 ${
+                className={`flex-1 py-3 rounded-xl font-semibold text-black transition-all flex items-center justify-center gap-2 ${
                   !selectedRepo || isMapping
-                    ? "bg-emerald-300 cursor-not-allowed"
-                    : "bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-500/20"
+                    ? "bg-teal-300 cursor-not-allowed"
+                    : "bg-teal-500 hover:bg-teal-600 shadow-lg shadow-teal-500/20"
                 }`}
               >
                 {isMapping ? (
@@ -370,7 +370,7 @@ export default function MapProjects() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search repositories..."
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400"
+                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400"
               />
             </div>
 
@@ -388,8 +388,8 @@ export default function MapProjects() {
                     onClick={() => setSelectedRepo(repo)}
                     className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
                       selectedRepo?.id === repo.id
-                        ? "border-emerald-500 bg-emerald-50"
-                        : "border-gray-100 hover:border-emerald-200 hover:bg-emerald-50/50"
+                        ? "border-teal-500 bg-teal-50"
+                        : "border-gray-100 hover:border-teal-200 hover:bg-teal-50/50"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -406,7 +406,7 @@ export default function MapProjects() {
                         <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
                           {repo.language && (
                             <span className="flex items-center gap-1">
-                              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                              <span className="w-2 h-2 rounded-full bg-teal-500"></span>
                               {repo.language}
                             </span>
                           )}
@@ -421,8 +421,8 @@ export default function MapProjects() {
                         </div>
                       </div>
                       {selectedRepo?.id === repo.id && (
-                        <div className="w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center shrink-0">
-                          <Check className="w-4 h-4 text-white" />
+                        <div className="w-6 h-6 bg-teal-500 rounded-full flex items-center justify-center shrink-0">
+                          <Check className="w-4 h-4 text-black" />
                         </div>
                       )}
                     </div>

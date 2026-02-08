@@ -18,6 +18,11 @@ class JobApplication(Base):
     )
 
     status = Column(String(30), default="applied")
+    
+    # DSA Coding Round status (separate from AI interview)
+    # Values: "pending", "in_progress", "completed"
+    coding_round_status = Column(String(20), default="pending")
+    
     created_at = Column(TIMESTAMP, server_default=func.now())
 
     __table_args__ = (

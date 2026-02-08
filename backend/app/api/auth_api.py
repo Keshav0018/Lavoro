@@ -61,4 +61,5 @@ def login(
         "access_token": token,
         "token_type": "bearer",
         "role": role,
+        "user_name": user.name if hasattr(user, 'name') else user.email.split('@')[0],
     }

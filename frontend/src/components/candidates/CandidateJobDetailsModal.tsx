@@ -127,6 +127,23 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
       }
       
     } catch (error) {
+      console.log("Application error:", error);
+      
+      // Check if it's an axios error with status 400
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as { response?: { status: number; data?: { detail?: string } } };
+        
+        if (axiosError.response?.status === 400) {
+          toast({
+            title: "Resume Issue",
+            description: "We couldn't process your resume. Please check the format and upload it again.",
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+      
+      // Fallback for other errors
       const errorMessage = error instanceof Error ? error.message : "Something went wrong. Please try again.";
       toast({
         title: "Application failed",
@@ -165,7 +182,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 px-6 py-5 text-white relative overflow-hidden shrink-0">
+        <div className="bg-gradient-to-r from-teal-600 to-teal-500 px-6 py-5 text-black relative overflow-hidden shrink-0">
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-0 right-0 w-64 h-64 bg-white rounded-full -translate-y-1/2 translate-x-1/2"></div>
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-white rounded-full translate-y-1/2 -translate-x-1/2"></div>
@@ -175,17 +192,17 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
             onClick={handleClose}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors z-20"
           >
-            <X className="w-5 h-5 text-white" />
+            <X className="w-5 h-5 text-black" />
           </button>
 
           <div className="relative z-10 pr-10">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm shrink-0">
-                <Briefcase className="w-6 h-6 text-white" />
+                <Briefcase className="w-6 h-6 text-black" />
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="text-xl font-bold mb-2">{job.title}</h2>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-emerald-100 text-sm">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-teal-100 text-sm">
                   <span className="flex items-center gap-1.5">
                     <GraduationCap className="w-4 h-4" />
                     {job.role_level}
@@ -260,7 +277,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                 {coreSkills.map((skill, idx) => (
                   <span 
                     key={idx} 
-                    className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium border border-emerald-100"
+                    className="px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg text-sm font-medium border border-teal-100"
                   >
                     {skill.length > 50 ? skill.substring(0, 50) + "..." : skill}
                   </span>
@@ -294,7 +311,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                 {domains.map((domain, idx) => (
                   <span 
                     key={idx} 
-                    className="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-sm font-medium border border-blue-100"
+                    className="px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg text-sm font-medium border border-teal-100"
                   >
                     {domain}
                   </span>
@@ -307,11 +324,11 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
           {showApplySection && !hasApplied && (
             <div 
               ref={applySectionRef}
-              className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl p-6 border-2 border-emerald-200 shadow-lg shadow-emerald-100"
+              className="bg-gradient-to-br from-teal-50 to-teal-100/50 rounded-xl p-6 border-2 border-teal-200 shadow-lg shadow-teal-100"
             >
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center">
-                  <Upload className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 bg-teal-500 rounded-full flex items-center justify-center">
+                  <Upload className="w-5 h-5 text-black" />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-gray-900">Complete Your Application</h3>
@@ -332,10 +349,10 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                     onDrop={handleDrop}
                     className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer h-[180px] flex flex-col items-center justify-center ${
                       isDragging
-                        ? "border-emerald-500 bg-emerald-100"
+                        ? "border-teal-500 bg-teal-100"
                         : file
-                        ? "border-emerald-400 bg-white"
-                        : "border-emerald-300 hover:border-emerald-400 bg-white"
+                        ? "border-teal-400 bg-white"
+                        : "border-teal-300 hover:border-teal-400 bg-white"
                     }`}
                   >
                     <input
@@ -348,7 +365,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                     <label htmlFor="modal-resume-upload" className="cursor-pointer w-full">
                       {file ? (
                         <div className="flex items-center justify-center gap-3">
-                          <FileText className="w-8 h-8 text-emerald-600" />
+                          <FileText className="w-8 h-8 text-teal-600" />
                           <div className="text-left">
                             <p className="font-medium text-gray-800 truncate max-w-[150px]">{file.name}</p>
                             <p className="text-sm text-gray-500">
@@ -367,7 +384,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                         </div>
                       ) : (
                         <>
-                          <Upload className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
+                          <Upload className="w-8 h-8 text-teal-400 mx-auto mb-2" />
                           <p className="text-gray-700 font-medium text-sm mb-1">
                             Drag & drop resume
                           </p>
@@ -393,7 +410,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                       value={githubUrl}
                       onChange={(e) => setGithubUrl(e.target.value)}
                       placeholder="https://github.com/username"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all"
+                      className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all"
                     />
                   </div>
                   
@@ -421,10 +438,10 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                 <button
                   onClick={handleSubmit}
                   disabled={isSubmitting || !file}
-                  className={`flex-1 py-3 rounded-xl font-semibold text-white transition-all flex items-center justify-center gap-2 ${
+                  className={`flex-1 py-3 rounded-xl font-semibold text-black transition-all flex items-center justify-center gap-2 ${
                     isSubmitting || !file
-                      ? "bg-emerald-300 cursor-not-allowed"
-                      : "bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-500/20"
+                      ? "bg-teal-300 cursor-not-allowed"
+                      : "bg-teal-500 hover:bg-teal-600 shadow-lg shadow-teal-500/20"
                   }`}
                 >
                   {isSubmitting ? (
@@ -454,14 +471,14 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
           </button>
 
           {hasApplied ? (
-            <div className="flex items-center gap-2 px-6 py-2.5 bg-emerald-100 text-emerald-700 rounded-xl font-semibold">
+            <div className="flex items-center gap-2 px-6 py-2.5 bg-teal-100 text-teal-700 rounded-xl font-semibold">
               <BadgeCheck className="w-5 h-5" />
               Already Applied
             </div>
           ) : !showApplySection ? (
             <button 
               onClick={() => setShowApplySection(true)}
-              className="px-8 py-2.5 bg-emerald-500 text-white rounded-xl font-semibold hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/20"
+              className="px-8 py-2.5 bg-teal-500 text-black rounded-xl font-semibold hover:bg-teal-600 transition-colors shadow-lg shadow-teal-500/20"
             >
               Apply Now
             </button>

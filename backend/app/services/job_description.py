@@ -70,9 +70,12 @@ Rules (STRICT):
 - No degree requirements
 - No notes or disclaimers
 - Do NOT mention AI or tools
-- Use 1 short introductory paragraph
-- Then use bullet points for responsibilities
-- Do NOT add a closing paragraph
+- Write in 1-2 SHORT, impactful paragraphs only
+- Do NOT use bullet points or numbered lists
+- Be concise and direct - avoid repetition and fluff
+- Focus on key responsibilities and what makes the role interesting
+- Avoid corporate jargon and generic statements
+- Maximum 150 words total
 - Output ONLY the improved job description text
 """
     else:
@@ -90,9 +93,12 @@ Rules (STRICT):
 - No degree requirements
 - No notes or disclaimers
 - Do NOT mention AI or tools
-- Use 1 short introductory paragraph
-- Then use bullet points for responsibilities
-- Do NOT add a closing paragraph
+- Write in 1-2 SHORT, impactful paragraphs only
+- Do NOT use bullet points or numbered lists
+- Be concise and direct - avoid repetition and fluff
+- Focus on key responsibilities and what makes the role interesting
+- Avoid corporate jargon and generic statements
+- Maximum 150 words total
 - Output ONLY the job description text
 """
 

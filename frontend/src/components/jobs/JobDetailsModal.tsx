@@ -41,8 +41,8 @@ export function JobDetailsModal({ isOpen, onClose, job }: JobDetailsModalProps) 
           
           {/* Profile / Basic Info */}
           <div className="mb-8">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mb-4">
-              <Briefcase className="w-8 h-8 text-emerald-600" />
+            <div className="w-16 h-16 rounded-full bg-teal-100 flex items-center justify-center mb-4">
+              <Briefcase className="w-8 h-8 text-teal-600" />
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-1">{job.title}</h2>
             <p className="text-sm text-gray-500 font-medium">{job.role_level} Role</p>
@@ -51,9 +51,9 @@ export function JobDetailsModal({ isOpen, onClose, job }: JobDetailsModalProps) 
           {/* Badge */}
           <div className="mb-8">
             <p className="text-xs text-gray-400 font-medium mb-3 pl-1">Status</p>
-            <div className="inline-flex items-center gap-2 px-3 py-2 bg-emerald-100/50 rounded-xl border border-emerald-100">
-              <BadgeCheck className="w-4 h-4 text-emerald-600" />
-              <span className="text-sm font-semibold text-emerald-800 capitalize">
+            <div className="inline-flex items-center gap-2 px-3 py-2 bg-teal-100/50 rounded-xl border border-teal-100">
+              <BadgeCheck className="w-4 h-4 text-teal-600" />
+              <span className="text-sm font-semibold text-teal-800 capitalize">
                 {job.status} Position
               </span>
             </div>
@@ -116,14 +116,14 @@ export function JobDetailsModal({ isOpen, onClose, job }: JobDetailsModalProps) 
         {/* Right Content Area */}
         <div className="flex-1 px-8 pb-8 pt-16 overflow-y-auto bg-gradient-to-br from-[#ebf5f0] to-[#e6f0eb]">
           {/* Top Banner Area */}
-          <div className="relative overflow-hidden rounded-[24px] bg-[#1a4731] p-6 mb-8 text-white flex items-center justify-between shadow-lg">
+          <div className="relative overflow-hidden rounded-[24px] bg-[#1a4731] p-6 mb-8 text-black flex items-center justify-between shadow-lg">
             {/* Background Gradient Mesh */}
             <div className="absolute top-0 right-0 w-[300px] h-full bg-gradient-to-l from-[#2d6a4f] to-transparent opacity-50"></div>
             
             <div className="relative z-10">
-              <p className="text-emerald-200 text-sm font-medium mb-1">Applications Overview</p>
+              <p className="text-teal-200 text-sm font-medium mb-1">Applications Overview</p>
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                <div className="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></div>
                 <h3 className="text-2xl font-bold">{job.applicants} Applicants</h3>
               </div>
             </div>
@@ -137,7 +137,7 @@ export function JobDetailsModal({ isOpen, onClose, job }: JobDetailsModalProps) 
               </a>
               <a 
                 href={`/ai-interview?job=${job.id}`}
-                className="px-6 py-2 bg-[#4ade80] text-[#064e3b] rounded-full font-bold text-sm hover:bg-[#22c55e] transition-colors shadow-lg shadow-emerald-900/20"
+                className="px-6 py-2 bg-[#4ade80] text-[#064e3b] rounded-full font-bold text-sm hover:bg-[#22c55e] transition-colors shadow-lg shadow-teal-900/20"
               >
                 Start Interview
               </a>
@@ -194,7 +194,7 @@ export function JobDetailsModal({ isOpen, onClose, job }: JobDetailsModalProps) 
                 {job.core_skills.map((skill, idx) => (
                   <span 
                     key={idx} 
-                    className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-xl text-sm font-semibold border border-emerald-100"
+                    className="px-4 py-2 bg-teal-50 text-teal-700 rounded-xl text-sm font-semibold border border-teal-100"
                   >
                     {skill}
                   </span>

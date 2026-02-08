@@ -7,20 +7,26 @@ import { JobDetailsModal } from "@/components/jobs/JobDetailsModal";
 import { useAuth } from "@/hooks/useAuth";
 import { getAllJobs, JobListItem } from "@/api";
 
-type JobStage = "application" | "shortlisting" | "ai_interview" | "offline_interview" | "completed";
+type JobStage = "application" | "shortlisting" | "resume shortlisted" | "ai_interview" | "offline_interview" | "completed";
 
 const stageConfig: Record<JobStage, { label: string; icon: React.ReactNode; color: string; bgColor: string }> = {
   application: { 
     label: "Accepting Applications", 
     icon: <CircleDot className="w-4 h-4" />, 
-    color: "text-emerald-700", 
-    bgColor: "bg-emerald-50" 
+    color: "text-teal-700", 
+    bgColor: "bg-teal-50" 
   },
   shortlisting: { 
     label: "Resume Shortlisting", 
     icon: <FileText className="w-4 h-4" />, 
     color: "text-amber-600", 
     bgColor: "bg-amber-50" 
+  },
+  "resume shortlisted": { 
+    label: "Resume Shortlisted", 
+    icon: <FileText className="w-4 h-4" />, 
+    color: "text-teal-600", 
+    bgColor: "bg-teal-50" 
   },
   ai_interview: { 
     label: "AI Interview in Progress", 
@@ -37,8 +43,8 @@ const stageConfig: Record<JobStage, { label: string; icon: React.ReactNode; colo
   completed: { 
     label: "Hiring Completed", 
     icon: <CheckCircle2 className="w-4 h-4" />, 
-    color: "text-emerald-600", 
-    bgColor: "bg-emerald-50" 
+    color: "text-teal-600", 
+    bgColor: "bg-teal-50" 
   },
 };
 
@@ -85,13 +91,13 @@ const Jobs = () => {
   const getStatusBadgeClass = (status: string) => {
     switch (status) {
       case "open":
-        return "px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-semibold";
+        return "px-3 py-1 bg-teal-100 text-teal-700 rounded-full text-xs font-semibold";
       case "draft":
         return "px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-semibold";
       case "closed":
         return "px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs font-semibold";
       default:
-        return "px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold";
+        return "px-3 py-1 bg-teal-100 text-teal-700 rounded-full text-xs font-semibold";
     }
   };
 
@@ -101,12 +107,12 @@ const Jobs = () => {
         {/* Page Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-emerald-1000 ">Job Openings</h1>
-            <p className="text-gray-350 mt-1">Manage your job postings and track applications</p>
+            <h1 className="text-3xl font-bold text-gray-900">Job Openings</h1>
+            <p className="text-gray-500 mt-1">Manage your job postings and track applications</p>
           </div>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition-all shadow-lg shadow-emerald-700/25"
+            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 text-black font-semibold hover:bg-teal-700 transition-all shadow-lg shadow-teal-600/25"
           >
             <Plus className="w-5 h-5" />
             Create Job
@@ -140,7 +146,7 @@ const Jobs = () => {
             <p className="text-gray-500 mb-6">Create your first job posting to start hiring</p>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition-all shadow-lg shadow-emerald-700/25"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 text-black font-semibold hover:bg-teal-700 transition-all shadow-lg shadow-teal-600/25"
             >
               <Plus className="w-5 h-5" />
               Create Your First Job
@@ -225,7 +231,7 @@ const Jobs = () => {
                 {/* Stats */}
                 <div className="flex items-center gap-4 text-sm text-gray-600 mb-6 pt-4 border-t border-gray-100">
                   <div className="flex items-center gap-1.5">
-                    <Users className="w-4 h-4 text-emerald-600" />
+                    <Users className="w-4 h-4 text-teal-600" />
                     <span className="font-medium">{job.applicants}</span>
                     <span className="text-gray-500">applicants</span>
                   </div>
@@ -262,7 +268,7 @@ const Jobs = () => {
                         <>
                           <a
                             href={`/resume-shortlisting?job=${job.id}`}
-                            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors"
+                            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-teal-600 text-black text-sm font-semibold hover:bg-teal-700 transition-colors"
                           >
                             <FileText className="w-4 h-4" />
                             Resumes
@@ -288,7 +294,7 @@ const Jobs = () => {
                           </a>
                           <a
                             href={`/ai-interview?job=${job.id}`}
-                            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors"
+                            className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-teal-600 text-black text-sm font-semibold hover:bg-teal-700 transition-colors"
                           >
                             <Users className="w-4 h-4" />
                             Interview

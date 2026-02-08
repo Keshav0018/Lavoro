@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, TIMESTAMP,Text, ForeignKey
+from sqlalchemy import Column, Integer, String, TIMESTAMP,Text, ForeignKey, Boolean
 from sqlalchemy.sql import func
 from app.core.database import Base
 
@@ -32,3 +32,7 @@ class Job(Base):
         server_default=func.now(),
         onupdate=func.now()
     )
+
+    dsa_round = Column(Boolean, default=False)
+  
+

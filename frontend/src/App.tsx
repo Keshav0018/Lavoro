@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import Jobs from "./pages/Jobs";
 import ResumeShortlisting from "./pages/ResumeShortlisting";
 import AIInterview from "./pages/AIInterview";
+import DSAAnalysis from "./pages/DSAAnalysis";
 import Landing from "./pages/Landing";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
@@ -15,6 +16,8 @@ import Apply from "./pages/candidate/Apply";
 import Me from "./pages/candidate/Me";
 import CandidateHome from "./pages/candidate/CandidateHome";
 import MapProjects from "./pages/candidate/MapProjects";
+import CandidateInterview from "./pages/candidate/CandidateInterview";
+import CodingRound from "./pages/candidate/CodingRound";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
@@ -53,6 +56,11 @@ const App = () => (
               <AIInterview />
             </ProtectedRoute>
           } />
+          <Route path="/dsa-analysis" element={
+            <ProtectedRoute allowedRoles={["recruiter"]}>
+              <DSAAnalysis />
+            </ProtectedRoute>
+          } />
 
           {/* Candidate Protected Routes */}
           <Route path="/candidate" element={
@@ -73,6 +81,16 @@ const App = () => (
           <Route path="/candidate/map-projects" element={
             <ProtectedRoute allowedRoles={["candidate"]}>
               <MapProjects />
+            </ProtectedRoute>
+          } />
+          <Route path="/candidate/interview/:jobId" element={
+            <ProtectedRoute allowedRoles={["candidate"]}>
+              <CandidateInterview />
+            </ProtectedRoute>
+          } />
+          <Route path="/candidate/coding-round/:jobId" element={
+            <ProtectedRoute allowedRoles={["candidate"]}>
+              <CodingRound />
             </ProtectedRoute>
           } />
 

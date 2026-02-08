@@ -11,7 +11,7 @@ router = APIRouter(prefix="/auth/github", tags=["GitHub OAuth"])
 
 CLIENT_ID = os.getenv("CLIENT_ID")
 CLIENT_SECRET = os.getenv("CLIENT_SECRET")
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:8080")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:8081")
 
 if not CLIENT_ID or not CLIENT_SECRET:
     raise RuntimeError("GitHub OAuth env vars missing")
