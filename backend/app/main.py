@@ -15,6 +15,7 @@ from app.models.coding_session_model import CodingSession
 from app.models.code_submission_model import CodeSubmission
 from app.models.coding_result_model import CodingResult
 from fastapi.staticfiles import StaticFiles
+from app.api.email_api import router as email_router
 
 # Routers
 from app.api import auth_api
@@ -87,6 +88,7 @@ app.include_router(interview_event_router)
 app.include_router(coding_router)
 app.include_router(coding_results_router)
 app.include_router(final_report_router)
+app.include_router(email_router)
 
 
 
