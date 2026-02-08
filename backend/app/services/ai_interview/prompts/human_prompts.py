@@ -1,9 +1,3 @@
-# Human-like interviewer phrases - Enhanced for natural conversation
-
-INTRO_WARMUP = (
-    "I've reviewed your resume and I'm ready to dive in."
-)
-
 # Expanded acknowledgements with more warmth and variety
 ACKNOWLEDGEMENTS = [
     "Interesting, thanks for sharing that.",
@@ -32,9 +26,6 @@ VALIDATION_BEFORE_HINT = [
     "I can see where you're going with that.",
 ]
 
-# More natural question transitions
-QUESTION_LEADIN_INITIAL = "Alright, so let's dive in. {question}"
-QUESTION_LEADIN_NEXT = "{ack} Let's shift gears a bit. {question}"
 
 # More natural question transitions (for GOOD answers)
 QUESTION_TRANSITIONS = [
@@ -55,38 +46,6 @@ SKIP_QUESTION_TRANSITIONS = [
     "How about this: {question}",
 ]
 
-# More conversational hints
-HINT_TEXTS = [
-    "Hmm, let me give you a nudge here. Think about the fundamental concept at play—"
-    "how would this work in a real-world scenario you might encounter?",
-    
-    "Here's a hint: try breaking it down into smaller pieces. "
-    "What's the core principle, and how does it apply practically?",
-    
-    "Let me help you out a bit. Consider what happens under the hood—"
-    "what's the mechanism that makes this work?",
-    
-    "I'll give you a little direction: think about the trade-offs involved. "
-    "Why might you choose one approach over another?",
-]
-
-# More empathetic clarification prompts
-CLARIFICATION_TEXTS = [
-    "Okay, I'm with you so far. Could you elaborate a bit more on that? "
-    "I'd love to hear your reasoning in a bit more detail.",
-    
-    "Interesting. Can you walk me through your thinking there? "
-    "I want to make sure I'm understanding your approach correctly.",
-    
-    "That's a start. Could you dig a little deeper into that? "
-    "Maybe explain the 'why' behind your answer?",
-    
-    "Right, I follow the basics. Can you expand on that a bit? "
-    "What's the thought process that led you there?",
-    
-    "Okay, I see where you're going. Help me understand the details—"
-    "can you flesh that out a little more?",
-]
 
 # Round transition phrases - more casual and conversational
 ROUND_TRANSITIONS = {
@@ -137,7 +96,21 @@ STUCK_INDICATORS = [
     "never worked",
     "no experience",
     "no clue",
+    "not aware",
+    "not familiar with",
+    "sorry",
+    "dont know",
+    "not have",
+    "dont have",
+    "don't not"
+    "have not",
+    "did not",
+    "am not",
+    "can't recollect",
+    "forgot",
+    "have forgotten"
     
+
     # Skip/move on requests
     "next question",
     "skip this",
@@ -176,23 +149,21 @@ MINIMAL_STUCK_RESPONSES = [
     "next",
 ]
 
-# Indicators that candidate needs clarification (trigger example-first, not skip)
-CONFUSED_INDICATORS = [
-    "not clear",
-    "can you explain",
-    "don't understand",
-    "what do you mean",
-    "i'm confused",
-    "could you clarify",
-    "explain please",
-    "not following",
-]
-
-# Confidence-boosting closures for good answers
+# Confidence-boosting closures for good answers (score >= 7 AND NOT skipping)
 CONFIDENCE_CLOSURES = [
     "That's enough to show you understand how it works.",
     "Yeah, that's the key insight right there.",
     "That's exactly what matters in practice.",
     "That's the main thing — you've got it.",
     "That's solid — that's what I was looking for.",
+]
+
+# Neutral acknowledgements for low-score or vague answers (never praises weak attempts)
+NEUTRAL_ACKNOWLEDGEMENTS = [
+    "Okay, noted.",
+    "Alright, let's move on.",
+    "Got it.",
+    "Okay, thanks.",
+    "Alright.",
+    "Okay, understood.",
 ]

@@ -245,7 +245,26 @@ Return ONLY valid JSON in this exact format:
             logger.warning(f"Only {len(validated_questions)} valid questions after validation")
             return generate_fallback_questions(job, top_skills, projects)
         
-        return validated_questions
+        # Enforce stable order: technical first, then behavioral
+
+        technical = [(q, d) for q, d in validated_questions.items() if d["type"] == "technical"]
+        behavioral = [(q, d) for q, d in validated_questions.items() if d["type"] == "behavioral"]
+
+        # Enforce exact counts
+        technical = technical[:4]
+        behavioral = behavioral[:2]
+
+        # Final ordered dict: technical first, then behavioral
+        final_questions = dict(technical + behavioral)
+
+        logger.info(
+            f"QUESTION SET → "
+            f"{sum(1 for q in final_questions.values() if q['type']=='technical')} technical, "
+            f"{sum(1 for q in final_questions.values() if q['type']=='behavioral')} behavioral"
+        )
+
+        return final_questions
+
         
     except Exception as e:
         logger.error(f"Error generating questions: {e}", exc_info=True)

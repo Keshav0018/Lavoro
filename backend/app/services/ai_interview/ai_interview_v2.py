@@ -52,15 +52,9 @@ from app.services.ai_interview.prompts.prompt_templates import (
 )
 from app.services.ai_interview.prompts.human_prompts import (
     ACKNOWLEDGEMENTS,
-    QUESTION_TRANSITIONS,
-    SKIP_QUESTION_TRANSITIONS,
     ROUND_TRANSITIONS,
-    ENCOURAGEMENT_PHRASES,
-    GRACEFUL_SKIP_PHRASES,
     STUCK_INDICATORS,
     MINIMAL_STUCK_RESPONSES,
-    VALIDATION_BEFORE_HINT,
-    CONFIDENCE_CLOSURES,
 )
 
 logger = logging.getLogger(__name__)
@@ -318,9 +312,7 @@ def handle_introduction(state: InterviewState) -> InterviewState:
 
     intro_text = (
         f"{greeting} I'm excited to chat with you about the {job_title} role. "
-        f"We'll go through {total_qs} questions — {tech_count} technical and {beh_count} situational. "
-        f"Take your time to think before answering. "
-        f"When you're ready to begin, just say 'I'm ready' or tell me a bit about yourself."
+        f"let's begin with some introduction first. So tell me a bit about yourself."
     )
 
     return {
@@ -427,9 +419,6 @@ def handle_evaluate(state: InterviewState) -> InterviewState:
 
 def handle_give_hint(state: InterviewState) -> InterviewState:
     """Generate a helpful hint for the candidate using their actual projects."""
-    # Add validation before hint (human principle)
-    validation = random.choice(VALIDATION_BEFORE_HINT)
-    
     # Format projects list for the prompt
     projects = state.get("candidate_projects", [])
     projects_text = ", ".join(projects) if projects else "No specific projects available"
@@ -444,7 +433,7 @@ def handle_give_hint(state: InterviewState) -> InterviewState:
     return {
         **state,
         "follow_up_count": state["follow_up_count"] + 1,
-        "output_speech_text": f"{validation} {hint_text}",
+        "output_speech_text": f"{hint_text}",
         "output_next_question": None,
         "output_evaluation": state.get("output_evaluation"),
         "output_next_action": "wait_for_answer",
@@ -481,23 +470,32 @@ def handle_ask_clarification(state: InterviewState) -> InterviewState:
 def handle_next_question(state: InterviewState) -> InterviewState:
     """
     Advance to next question. Handles round transitions and wrap-up trigger.
+    
+    CRITICAL: When candidate is stuck (is_skipping=True), we IMMEDIATELY use
+    GRACEFUL_SKIP_PHRASES + SKIP_QUESTION_TRANSITIONS without any positive
+    acknowledgements or LLM-generated transitions.
     """
     config = state["config"]
     current_round = state["current_round"]
     idx = state["question_index"]
 
-    # Advance pointer if we answered a question (not intro)
+    # --------------------------------------------------
+    # Advance pointer if a question was answered
+    # --------------------------------------------------
     if state["current_question"] is not None:
         idx += 1
 
-    round_idx = ROUND_ORDER.index(current_round) if current_round in ROUND_ORDER else 0
+    round_idx = ROUND_ORDER.index(current_round)
     transition_prefix = ""
 
+    # --------------------------------------------------
     # Check if current round is exhausted
+    # --------------------------------------------------
     if idx >= _round_length(config, current_round):
         round_idx += 1
+
+        # All rounds completed → wrap up
         if round_idx >= len(ROUND_ORDER):
-            # All rounds done - trigger wrap_up
             return {
                 **state,
                 "output_speech_text": None,
@@ -508,20 +506,16 @@ def handle_next_question(state: InterviewState) -> InterviewState:
                 "interview_complete": False,
             }
 
-        # Transition to next round
+        # Move to next round
         current_round = ROUND_ORDER[round_idx]
         idx = 0
+        transition_prefix = "ROUND_TRANSITION"
 
-        # Get transition phrase
-        transitions = ROUND_TRANSITIONS.get("technical_to_behavioral", [
-            "Alright, great work on the technical side. Let's shift gears now."
-        ])
-        transition_prefix = random.choice(transitions) + " "
-
-    # Get next question
+    # --------------------------------------------------
+    # Fetch next question
+    # --------------------------------------------------
     q_obj = _get_question_at(config, current_round, idx)
-    if q_obj is None:
-        # Safety: wrap up
+    if not q_obj:
         return {
             **state,
             "output_speech_text": None,
@@ -533,26 +527,29 @@ def handle_next_question(state: InterviewState) -> InterviewState:
         }
 
     next_question_text = q_obj["question"]
-    prev_question = state.get("current_question", "")
-    prev_answer = state.get("current_answer", "")
 
-    # Determine transition type
-    is_first_question = prev_question is None or prev_question == ""
-    is_skipping = prev_answer and _is_candidate_stuck(prev_answer)
-    is_round_transition = bool(transition_prefix)
+    prev_question = state.get("current_question")
+    prev_answer = state.get("current_answer")
 
-    # Build speech text
+    is_first_question = prev_question is None
+    is_skipping = bool(prev_answer and _is_candidate_stuck(prev_answer))
+    is_round_transition = transition_prefix == "ROUND_TRANSITION"
+
+    # --------------------------------------------------
+    # 1. First question after self-intro
+    # --------------------------------------------------
     if is_first_question and prev_answer:
-        # First question after self-intro
         prompt = FIRST_QUESTION_AFTER_INTRO_PROMPT.format(
             self_intro=prev_answer,
             first_question=next_question_text,
         )
         speech_text = generate_llm_response(prompt)
 
+    # --------------------------------------------------
+    # 2. Round transition (technical → behavioral)
+    # --------------------------------------------------
     elif is_round_transition:
-        # Round transition
-        from_round = ROUND_ORDER[ROUND_ORDER.index(current_round) - 1] if ROUND_ORDER.index(current_round) > 0 else "technical"
+        from_round = ROUND_ORDER[round_idx - 1]
         prompt = ROUND_TRANSITION_PROMPT.format(
             current_round=from_round,
             next_round=current_round,
@@ -560,51 +557,38 @@ def handle_next_question(state: InterviewState) -> InterviewState:
             was_stuck=str(is_skipping),
         )
         transition_speech = generate_llm_response(prompt)
-        speech_text = transition_speech + " " + next_question_text
+        speech_text = f"{transition_speech} {next_question_text}"
 
-    elif is_skipping:
-        # Graceful skip
-        graceful_skip = random.choice(GRACEFUL_SKIP_PHRASES) + " "
-        template = random.choice(SKIP_QUESTION_TRANSITIONS)
-        speech_text = graceful_skip + template.format(question=next_question_text)
-
+    # --------------------------------------------------
+    # 3. Normal transition: unified LLM handles acknowledgement + question
+    # LLM interprets answer semantically and responds appropriately
+    # --------------------------------------------------
     elif prev_question and prev_answer:
-        # Normal transition with context-aware acknowledgement
-        # Add confidence closure for good answers
-        last_score = state.get("last_score", 5)
-        if last_score and last_score >= 7:
-            closure = random.choice(CONFIDENCE_CLOSURES) + " "
-        else:
-            closure = ""
-            
         prompt = ASK_QUESTION_PROMPT.format(
             previous_question=prev_question,
             previous_answer=prev_answer,
             next_question=next_question_text,
         )
-        transition = generate_llm_response(prompt)
-        speech_text = closure + transition if closure else transition
+        speech_text = generate_llm_response(prompt)
 
+    # --------------------------------------------------
+    # 4. Final fallback (no previous context)
+    # --------------------------------------------------
     else:
-        # Fallback
         ack = random.choice(ACKNOWLEDGEMENTS)
-        speech_text = f"{ack} Here's the next one: {next_question_text}"
+        speech_text = f"{ack} {next_question_text}"
 
-    # Calculate question number for display
-    tech_count = state["technical_count"]
-    if current_round == "technical":
-        question_num = idx + 1
-    else:
-        question_num = tech_count + idx + 1
-
+    # --------------------------------------------------
+    # Return updated state
+    # --------------------------------------------------
     return {
         **state,
         "current_round": current_round,
         "question_index": idx,
         "current_question": next_question_text,
+        "current_answer": None,
         "follow_up_count": 0,
         "original_answer": None,
-        "current_answer": None,
         "output_speech_text": speech_text,
         "output_next_question": next_question_text,
         "output_evaluation": state.get("output_evaluation"),
@@ -612,8 +596,6 @@ def handle_next_question(state: InterviewState) -> InterviewState:
         "output_final_report": None,
         "interview_complete": False,
     }
-
-
 def handle_wrap_up(state: InterviewState) -> InterviewState:
     """Close the interview and produce final report."""
     name = state["candidate_name"]

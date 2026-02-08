@@ -18,6 +18,7 @@ import {
   CodeReviewAnswerResponse,
 } from "@/api";
 import { useToast } from "@/hooks/use-toast";
+import { FaceDetector, FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 
 type CodingPhase = "device-test" | "coding";
 type AIInterviewPhase = "idle" | "starting" | "listening" | "processing" | "speaking" | "complete";
@@ -48,6 +49,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
       setVideoPermission("granted");
       if (videoRef.current) {
         videoRef.current.srcObject = videoStream;
+        videoRef.current.play().catch(console.error);
       }
       streamRef.current = videoStream;
 
@@ -279,6 +281,27 @@ export default function CodingRound() {
   const streamRef = useRef<MediaStream | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const codingVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // PROCTORING REFS
+  // ═══════════════════════════════════════════════════════════════════════════════
+  
+  // Tab/Window visibility refs
+  const tabHiddenStartRef = useRef<number | null>(null);
+  const tabSwitchCountRef = useRef(0);
+  const totalHiddenTimeRef = useRef(0);
+  const windowBlurCountRef = useRef(0);
+  const lastBlurTimeRef = useRef<number | null>(null);
+  const wasFullscreenRef = useRef(false);
+  
+  // Face detection refs
+  const faceDetectorRef = useRef<FaceDetector | null>(null);
+  const faceLandmarkerRef = useRef<FaceLandmarker | null>(null);
+  const faceDetectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastEventSentRef = useRef<number>(0);
+  const lookingAwayStartRef = useRef<number | null>(null);
+  const isLookingAwayActiveRef = useRef(false);
 
   // Supported languages by Piston API
   const supportedLanguages = [
@@ -444,21 +467,24 @@ fn main() {
     }
   }, [language]);
 
-  // Initialize camera for video preview
+  // Initialize camera for video preview (only in coding phase)
   useEffect(() => {
+    // Only initialize camera when we're in the coding phase
+    if (codingPhase !== "coding") return;
+
     const initCamera = async () => {
       try {
+        console.log("🎥 Initializing camera for coding round...");
         const stream = await navigator.mediaDevices.getUserMedia({ 
           video: true, 
           audio: false // Audio handled separately by STT
         });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(console.error);
+          console.log("🎥 Camera stream attached to video element");
         }
-        // Store stream for cleanup but don't override STT stream
-        if (!streamRef.current) {
-          streamRef.current = stream;
-        }
+        streamRef.current = stream;
       } catch (error) {
         console.error("Failed to access camera:", error);
       }
@@ -467,13 +493,494 @@ fn main() {
     initCamera();
 
     return () => {
-      // Clean up camera stream on unmount
-      if (videoRef.current && videoRef.current.srcObject) {
-        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
+      // Clean up camera stream on phase change or unmount
+      if (streamRef.current) {
+        const tracks = streamRef.current.getTracks();
         tracks.forEach(track => track.stop());
+        streamRef.current = null;
+        console.log("🎥 Camera stream cleaned up");
       }
     };
-  }, []);
+  }, [codingPhase]);
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // PROCTORING: Initialize Face Detection (MediaPipe)
+  // ═══════════════════════════════════════════════════════════════════════════════
+  useEffect(() => {
+    if (!session) return;
+
+    const initFaceDetection = async () => {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+        );
+        
+        faceDetectorRef.current = await FaceDetector.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+            delegate: "GPU",
+          },
+          runningMode: "VIDEO",
+          minDetectionConfidence: 0.6,
+        });
+        
+        faceLandmarkerRef.current = await FaceLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU",
+          },
+          runningMode: "VIDEO",
+          numFaces: 1,
+        });
+        
+        console.log("🔍 Face detection initialized for coding round");
+      } catch (err) {
+        console.error("Failed to initialize face detection:", err);
+      }
+    };
+
+    initFaceDetection();
+
+    return () => {
+      if (faceDetectionIntervalRef.current) {
+        clearInterval(faceDetectionIntervalRef.current);
+      }
+      faceDetectorRef.current?.close();
+      faceLandmarkerRef.current?.close();
+    };
+  }, [session]);
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // PROCTORING EVENTS: Tab Switch, Window Blur/Focus, Fullscreen Exit
+  // ═══════════════════════════════════════════════════════════════════════════════
+  useEffect(() => {
+    if (!session) return;
+
+    const TAB_HIDDEN_THRESHOLD_MS = 2000;
+    
+    const sendProctoringEvent = async (
+      eventType: string, 
+      riskLevel: "high" | "medium" | "low" | "none",
+      metadata: Record<string, unknown>,
+      imageBlob?: Blob | null
+    ) => {
+      const riskMap = { high: "0.15", medium: "0.08", low: "0.05", none: "0" };
+      
+      try {
+        const formData = new FormData();
+        formData.append("interview_id", session.session_id);
+        formData.append("event_type", eventType);
+        formData.append("timestamp", (Date.now() / 1000).toString());
+        formData.append("risk_added", riskMap[riskLevel]);
+        formData.append("metadata", JSON.stringify(metadata));
+        
+        if (imageBlob) {
+          formData.append("image", imageBlob, `${eventType}_${Date.now()}.jpg`);
+        }
+        
+        const response = await fetch("http://127.0.0.1:8000/interview/event", {
+          method: "POST",
+          body: formData,
+          headers: {
+            "Authorization": `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        
+        if (!response.ok) {
+          console.error(`Failed to send ${eventType} event:`, await response.text());
+        } else {
+          console.log(`📤 [CODING] Proctoring event sent: ${eventType}`);
+        }
+      } catch (err) {
+        console.error(`Error sending ${eventType} event:`, err);
+      }
+    };
+    
+    let tabHiddenCheckInterval: NodeJS.Timeout | null = null;
+    
+    const handleVisibilityChange = () => {
+      const now = Date.now();
+      
+      if (document.hidden) {
+        tabHiddenStartRef.current = now;
+        
+        tabHiddenCheckInterval = setInterval(() => {
+          if (document.hidden && tabHiddenStartRef.current) {
+            const hiddenDuration = Date.now() - tabHiddenStartRef.current;
+            
+            if (hiddenDuration >= TAB_HIDDEN_THRESHOLD_MS) {
+              tabSwitchCountRef.current += 1;
+              console.log(`🚨 [CODING] TAB_SWITCH detected!`);
+              
+              sendProctoringEvent("tab_switch", "high", {
+                switch_count: tabSwitchCountRef.current,
+                hidden_duration_ms: hiddenDuration,
+              });
+              
+              if (tabHiddenCheckInterval) {
+                clearInterval(tabHiddenCheckInterval);
+                tabHiddenCheckInterval = null;
+              }
+            }
+          }
+        }, 500);
+      } else {
+        if (tabHiddenStartRef.current) {
+          const hiddenDuration = now - tabHiddenStartRef.current;
+          totalHiddenTimeRef.current += hiddenDuration;
+          tabHiddenStartRef.current = null;
+        }
+        
+        if (tabHiddenCheckInterval) {
+          clearInterval(tabHiddenCheckInterval);
+          tabHiddenCheckInterval = null;
+        }
+      }
+    };
+    
+    const handleWindowBlur = () => {
+      windowBlurCountRef.current += 1;
+      lastBlurTimeRef.current = Date.now();
+      console.log(`⚠️ [CODING] WINDOW_BLUR detected!`);
+      
+      sendProctoringEvent("window_blur", "medium", {
+        blur_count: windowBlurCountRef.current,
+      });
+    };
+    
+    const handleFullscreenChange = () => {
+      const isCurrentlyFullscreen = !!document.fullscreenElement;
+      
+      if (wasFullscreenRef.current && !isCurrentlyFullscreen) {
+        console.log(`🚨 [CODING] FULLSCREEN_EXIT detected!`);
+        sendProctoringEvent("fullscreen_exit", "high", {});
+      }
+      
+      wasFullscreenRef.current = isCurrentlyFullscreen;
+    };
+    
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    
+    wasFullscreenRef.current = !!document.fullscreenElement;
+    
+    console.log("🔒 [CODING] Proctoring event listeners initialized");
+    
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleWindowBlur);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      
+      if (tabHiddenCheckInterval) {
+        clearInterval(tabHiddenCheckInterval);
+      }
+    };
+  }, [session]);
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // PROCTORING: Face Detection (No Face, Multiple Faces, Looking Away)
+  // ═══════════════════════════════════════════════════════════════════════════════
+  useEffect(() => {
+    if (!session || !faceDetectorRef.current) return;
+
+    const COOLDOWN_MS = 10000;
+    const MULTI_FACE_DURATION_MS = 1500;
+    const MIN_CONFIDENCE = 0.6;
+    const MIN_FACE_AREA_RATIO = 0.15;
+    const LOOKING_AWAY_TIME_MS = 3500;
+    const YAW_THRESHOLD = 15;
+    
+    let multiFaceStartTime: number | null = null;
+    let noFaceStartTime: number | null = null;
+    
+    const calculateHeadYaw = (landmarks: { x: number; y: number; z: number }[]): number => {
+      if (landmarks.length < 468) return 0;
+      
+      const noseTip = landmarks[1];
+      const leftEyeOuter = landmarks[33];
+      const rightEyeOuter = landmarks[263];
+      
+      const eyesMidpointX = (leftEyeOuter.x + rightEyeOuter.x) / 2;
+      const noseOffset = noseTip.x - eyesMidpointX;
+      const eyeDistance = Math.abs(rightEyeOuter.x - leftEyeOuter.x);
+      const normalizedOffset = noseOffset / (eyeDistance || 0.1);
+      
+      return normalizedOffset * 112.5;
+    };
+    
+    const captureFrame = async (): Promise<Blob | null> => {
+      if (!videoRef.current) return null;
+      
+      const canvas = document.createElement("canvas");
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      
+      ctx.drawImage(videoRef.current, 0, 0);
+      
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.8);
+      });
+    };
+    
+    const sendFaceEvent = async (eventType: string, faceCount: number, extraData?: { yaw?: number }) => {
+      const now = Date.now();
+      
+      if (now - lastEventSentRef.current < COOLDOWN_MS) {
+        return;
+      }
+      
+      try {
+        const imageBlob = await captureFrame();
+        if (!imageBlob) return;
+        
+        let riskAdded = "0.05";
+        if (eventType === "multiple_faces") riskAdded = "0.1";
+        else if (eventType === "looking_away") riskAdded = "0.08";
+        else if (eventType === "no_face") riskAdded = "0.05";
+        
+        const formData = new FormData();
+        formData.append("interview_id", session.session_id);
+        formData.append("event_type", eventType);
+        formData.append("timestamp", (now / 1000).toString());
+        formData.append("risk_added", riskAdded);
+        formData.append("image", imageBlob, `${eventType}_${now}.jpg`);
+        
+        if (extraData?.yaw !== undefined) {
+          formData.append("metadata", JSON.stringify({ head_yaw: extraData.yaw.toFixed(1) }));
+        }
+        
+        const response = await fetch("http://127.0.0.1:8000/interview/event", {
+          method: "POST",
+          body: formData,
+          headers: {
+            "Authorization": `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        
+        if (response.ok) {
+          console.log(`📤 [CODING] Face event sent: ${eventType}`);
+          lastEventSentRef.current = now;
+        }
+      } catch (err) {
+        console.error("Error sending face event:", err);
+      }
+    };
+    
+    const runFaceDetection = () => {
+      if (!faceDetectorRef.current || !videoRef.current) return;
+      if (videoRef.current.readyState < 2) return;
+
+      const now = Date.now();
+      const timestamp = performance.now();
+
+      try {
+        const detections = faceDetectorRef.current.detectForVideo(
+          videoRef.current,
+          timestamp
+        );
+        
+        const confidentDetections = detections.detections.filter((detection) => {
+          const confidence = detection.categories?.[0]?.score ?? 0;
+          return confidence >= MIN_CONFIDENCE;
+        });
+        
+        let validFaces = confidentDetections;
+        
+        if (confidentDetections.length > 0) {
+          const facesWithArea = confidentDetections.map((detection) => {
+            const box = detection.boundingBox;
+            const area = (box?.width ?? 0) * (box?.height ?? 0);
+            return { detection, area };
+          });
+          
+          const largestFaceArea = Math.max(...facesWithArea.map(f => f.area));
+          
+          validFaces = facesWithArea
+            .filter(f => f.area >= largestFaceArea * MIN_FACE_AREA_RATIO)
+            .map(f => f.detection);
+        }
+        
+        const validFaceCount = validFaces.length;
+        
+        if (validFaceCount === 0) {
+          multiFaceStartTime = null;
+          lookingAwayStartRef.current = null;
+          isLookingAwayActiveRef.current = false;
+          
+          if (noFaceStartTime === null) {
+            noFaceStartTime = now;
+          } else if (now - noFaceStartTime >= MULTI_FACE_DURATION_MS) {
+            console.warn("⚠️ [CODING] NO FACE DETECTED");
+            sendFaceEvent("no_face", 0);
+            noFaceStartTime = now;
+          }
+        } else if (validFaceCount > 1) {
+          noFaceStartTime = null;
+          lookingAwayStartRef.current = null;
+          isLookingAwayActiveRef.current = false;
+          
+          if (multiFaceStartTime === null) {
+            multiFaceStartTime = now;
+          } else if (now - multiFaceStartTime >= MULTI_FACE_DURATION_MS) {
+            console.warn(`⚠️ [CODING] MULTIPLE FACES DETECTED (${validFaceCount})`);
+            sendFaceEvent("multiple_faces", validFaceCount);
+            multiFaceStartTime = now;
+          }
+        } else {
+          multiFaceStartTime = null;
+          noFaceStartTime = null;
+          
+          // Looking away detection
+          if (faceLandmarkerRef.current) {
+            try {
+              const landmarkResult = faceLandmarkerRef.current.detectForVideo(
+                videoRef.current!,
+                timestamp
+              );
+              
+              if (landmarkResult.faceLandmarks && landmarkResult.faceLandmarks.length > 0) {
+                const landmarks = landmarkResult.faceLandmarks[0];
+                const headYaw = calculateHeadYaw(landmarks);
+                
+                const lookingAwayNow = Math.abs(headYaw) > YAW_THRESHOLD;
+                
+                if (lookingAwayNow) {
+                  if (lookingAwayStartRef.current === null) {
+                    lookingAwayStartRef.current = now;
+                  }
+                  
+                  if (
+                    now - lookingAwayStartRef.current > LOOKING_AWAY_TIME_MS &&
+                    !isLookingAwayActiveRef.current
+                  ) {
+                    console.warn(`⚠️ [CODING] LOOKING_AWAY detected (yaw: ${headYaw.toFixed(1)}°)`);
+                    sendFaceEvent("looking_away", 1, { yaw: headYaw });
+                    isLookingAwayActiveRef.current = true;
+                  }
+                } else {
+                  lookingAwayStartRef.current = null;
+                  isLookingAwayActiveRef.current = false;
+                }
+              }
+            } catch {
+              // Silently ignore landmark detection errors
+            }
+          }
+        }
+      } catch {
+        // Silently ignore detection errors
+      }
+    };
+
+    faceDetectionIntervalRef.current = setInterval(runFaceDetection, 500);
+
+    return () => {
+      if (faceDetectionIntervalRef.current) {
+        clearInterval(faceDetectionIntervalRef.current);
+        faceDetectionIntervalRef.current = null;
+      }
+    };
+  }, [session, faceDetectorRef.current]);
+
+  // ═══════════════════════════════════════════════════════════════════════════════
+  // PROCTORING: Block Copy/Paste in Editor
+  // ═══════════════════════════════════════════════════════════════════════════════
+  useEffect(() => {
+    if (!session) return;
+
+    const sendCopyPasteEvent = async (eventType: "copy_attempt" | "paste_attempt") => {
+      try {
+        const formData = new FormData();
+        formData.append("interview_id", session.session_id);
+        formData.append("event_type", eventType);
+        formData.append("timestamp", (Date.now() / 1000).toString());
+        formData.append("risk_added", "0.08");
+        formData.append("metadata", JSON.stringify({ blocked: true }));
+        
+        await fetch("http://127.0.0.1:8000/interview/event", {
+          method: "POST",
+          body: formData,
+          headers: {
+            "Authorization": `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        console.log(`📤 [CODING] ${eventType} blocked and logged`);
+      } catch (err) {
+        console.error(`Error sending ${eventType} event:`, err);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Block Ctrl+C, Ctrl+V, Ctrl+X (and Cmd on Mac)
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'v' || e.key === 'x')) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        if (e.key === 'c' || e.key === 'x') {
+          toast({
+            title: "Copy/Cut Disabled",
+            description: "Copying code is not allowed during the coding round.",
+            variant: "destructive",
+          });
+          sendCopyPasteEvent("copy_attempt");
+        } else if (e.key === 'v') {
+          toast({
+            title: "Paste Disabled",
+            description: "Pasting code is not allowed during the coding round.",
+            variant: "destructive",
+          });
+          sendCopyPasteEvent("paste_attempt");
+        }
+      }
+    };
+    
+    const handleCopy = (e: ClipboardEvent) => {
+      e.preventDefault();
+      toast({
+        title: "Copy Disabled",
+        description: "Copying code is not allowed during the coding round.",
+        variant: "destructive",
+      });
+      sendCopyPasteEvent("copy_attempt");
+    };
+    
+    const handlePaste = (e: ClipboardEvent) => {
+      e.preventDefault();
+      toast({
+        title: "Paste Disabled",
+        description: "Pasting code is not allowed during the coding round.",
+        variant: "destructive",
+      });
+      sendCopyPasteEvent("paste_attempt");
+    };
+    
+    const handleCut = (e: ClipboardEvent) => {
+      e.preventDefault();
+      toast({
+        title: "Cut Disabled",
+        description: "Cutting code is not allowed during the coding round.",
+        variant: "destructive",
+      });
+      sendCopyPasteEvent("copy_attempt");
+    };
+
+    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("copy", handleCopy, true);
+    document.addEventListener("paste", handlePaste, true);
+    document.addEventListener("cut", handleCut, true);
+    
+    console.log("🔒 [CODING] Copy/Paste blocking enabled");
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("copy", handleCopy, true);
+      document.removeEventListener("paste", handlePaste, true);
+      document.removeEventListener("cut", handleCut, true);
+    };
+  }, [session, toast]);
 
   // STT: Start listening via Deepgram
   const startListening = useCallback(async () => {

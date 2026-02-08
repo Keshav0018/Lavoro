@@ -162,7 +162,7 @@ export default function MeTab() {
                               <Play className="w-4 h-4" />
                               Start AI Interview
                             </button>
-                            {hasDsaRound && (
+                            {hasDsaRound && !codingDone && (
                               <button
                                 onClick={() => navigate(`/candidate/coding-round/${app.job.id}`)}
                                 className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors text-sm w-full justify-center shadow-sm"
