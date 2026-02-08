@@ -236,7 +236,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
           onClick={onComplete}
           disabled={!canProceed}
           className={`w-full py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 transition-all ${canProceed
-            ? "bg-teal-500 text-black hover:bg-teal-600 shadow-lg shadow-teal-500/25"
+            ? "bg-teal-500 text-white hover:bg-teal-600 shadow-lg shadow-teal-500/25"
             : "bg-muted text-muted-foreground cursor-not-allowed"
             }`}
         >
@@ -1330,7 +1330,8 @@ fn main() {
   return (
     <div className="min-h-screen bg-gradient-main">
       {/* Header */}
-      <header className="bg-black/20 backdrop-blur-xl border-b border-white/20 px-6 py-4">
+
+      <header className="bg-white/90 backdrop-blur-xl border-b border-gray-200 shadow-sm px-6 py-4 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <h1 className="text-2xl font-bold text-black">DSA Coding Round</h1>
           <div className="flex items-center gap-4">
@@ -1344,7 +1345,7 @@ fn main() {
                 className="w-full h-full object-cover mirror"
               />
               <div className="absolute top-1 right-1 bg-red-500 rounded-full p-1">
-                <Video className="w-3 h-3 text-black" />
+                <Video className="w-3 h-3 text-white" />
               </div>
             </div>
 
@@ -1411,7 +1412,7 @@ fn main() {
                   <button
                     onClick={handleRunCode}
                     disabled={executing}
-                    className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-black rounded-lg font-medium transition-colors disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
                   >
                     {executing ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1423,7 +1424,7 @@ fn main() {
                   <button
                     onClick={handleSubmit}
                     disabled={submitting || testResults !== null}
-                    className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-black rounded-lg font-medium transition-colors disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
                   >
                     {submitting ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

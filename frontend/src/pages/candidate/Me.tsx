@@ -312,10 +312,10 @@ export default function Me() {
           <div className="glass-card p-8">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 bg-gray-900 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Github className="w-7 h-7 text-black" />
+                <Github className="w-7 h-7 text-white" />
               </div>
               <div className="flex-1">
-                <h2 className="text-xl font-bold text-black mb-2">GitHub Profile</h2>
+                <h2 className="text-xl font-bold text-white mb-2">GitHub Profile</h2>
 
                 {githubLoading ? (
                   <div className="flex items-center gap-2 text-black/60">

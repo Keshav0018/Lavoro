@@ -178,30 +178,26 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
       onClick={handleClose}
     >
       <div
-        className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl overflow-hidden flex flex-col shadow-2xl"
+        className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-lg overflow-hidden flex flex-col shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-teal-600 to-teal-500 px-6 py-5 text-black relative overflow-hidden shrink-0">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-white rounded-full -translate-y-1/2 translate-x-1/2"></div>
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white rounded-full translate-y-1/2 -translate-x-1/2"></div>
-          </div>
+        <div className="bg-gradient-to-r from-teal-600 to-teal-500 px-6 py-5 text-white relative shrink-0">
           
           <button
             onClick={handleClose}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors z-20"
           >
-            <X className="w-5 h-5 text-black" />
+            <X className="w-5 h-5 text-white" />
           </button>
 
           <div className="relative z-10 pr-10">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm shrink-0">
-                <Briefcase className="w-6 h-6 text-black" />
+                <Briefcase className="w-6 h-6 text-white" />
               </div>
               <div className="flex-1 min-w-0">
-                <h2 className="text-xl font-bold mb-2">{job.title}</h2>
+                <h2 className="text-xl font-bold text-white mb-2">{job.title}</h2>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-teal-100 text-sm">
                   <span className="flex items-center gap-1.5">
                     <GraduationCap className="w-4 h-4" />
@@ -225,28 +221,28 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
         <div className="flex-1 overflow-y-auto p-6">
           {/* Quick Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-100">
               <div className="flex items-center gap-2 text-gray-500 text-xs font-medium mb-1">
                 <Briefcase className="w-3.5 h-3.5" />
                 Job Type
               </div>
               <p className="font-semibold text-gray-900">Full Time</p>
             </div>
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-100">
               <div className="flex items-center gap-2 text-gray-500 text-xs font-medium mb-1">
                 <GraduationCap className="w-3.5 h-3.5" />
                 Level
               </div>
               <p className="font-semibold text-gray-900">{job.role_level}</p>
             </div>
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-100">
               <div className="flex items-center gap-2 text-gray-500 text-xs font-medium mb-1">
                 <TrendingUp className="w-3.5 h-3.5" />
                 Experience
               </div>
               <p className="font-semibold text-gray-900">{job.experience_min}-{job.experience_max} Years</p>
             </div>
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+            <div className="bg-gray-50 rounded-lg p-4 border border-gray-100">
               <div className="flex items-center gap-2 text-gray-500 text-xs font-medium mb-1">
                 <Zap className="w-3.5 h-3.5" />
                 Difficulty
@@ -277,7 +273,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                 {coreSkills.map((skill, idx) => (
                   <span 
                     key={idx} 
-                    className="px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg text-sm font-medium border border-teal-100"
+                    className="px-3 py-1.5 bg-teal-50 text-teal-700 rounded-md text-sm font-medium border border-teal-100"
                   >
                     {skill.length > 50 ? skill.substring(0, 50) + "..." : skill}
                   </span>
@@ -294,7 +290,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                 {optionalSkills.map((skill, idx) => (
                   <span 
                     key={idx} 
-                    className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-sm font-medium"
+                    className="px-3 py-1.5 bg-gray-100 text-gray-600 rounded-md text-sm font-medium"
                   >
                     {skill.length > 50 ? skill.substring(0, 50) + "..." : skill}
                   </span>
@@ -311,7 +307,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                 {domains.map((domain, idx) => (
                   <span 
                     key={idx} 
-                    className="px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg text-sm font-medium border border-teal-100"
+                    className="px-3 py-1.5 bg-teal-50 text-teal-700 rounded-md text-sm font-medium border border-teal-100"
                   >
                     {domain}
                   </span>
@@ -438,7 +434,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
                 <button
                   onClick={handleSubmit}
                   disabled={isSubmitting || !file}
-                  className={`flex-1 py-3 rounded-xl font-semibold text-black transition-all flex items-center justify-center gap-2 ${
+                  className={`flex-1 py-3 rounded-xl font-semibold text-white transition-all flex items-center justify-center gap-2 ${
                     isSubmitting || !file
                       ? "bg-teal-300 cursor-not-allowed"
                       : "bg-teal-500 hover:bg-teal-600 shadow-lg shadow-teal-500/20"
@@ -478,7 +474,7 @@ export function CandidateJobDetailsModal({ isOpen, onClose, job, onApply, hasApp
           ) : !showApplySection ? (
             <button 
               onClick={() => setShowApplySection(true)}
-              className="px-8 py-2.5 bg-teal-500 text-black rounded-xl font-semibold hover:bg-teal-600 transition-colors shadow-lg shadow-teal-500/20"
+              className="px-8 py-2.5 bg-teal-500 text-white rounded-xl font-semibold hover:bg-teal-600 transition-colors shadow-lg shadow-teal-500/20"
             >
               Apply Now
             </button>

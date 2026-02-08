@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Rocket, Briefcase, User, LogOut, ChevronDown } from "lucide-react";
 import ApplyTab from "./tabs/ApplyTab";
@@ -6,18 +6,31 @@ import MeTab from "./tabs/MeTab";
 
 type Tab = "apply" | "me";
 
-// Mock user data (replace with actual auth context later)
-const mockUser = {
-  name: "Keshav Chandak",
-  email: "keshav@example.com",
-  initials: "KC",
-};
-
 export default function CandidateHome() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const activeTab = (searchParams.get("tab") as Tab) || "apply";
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
+  const [userName, setUserName] = useState("");
+  const [userInitials, setUserInitials] = useState("U");
+
+  useEffect(() => {
+    // Get user details from localStorage
+    const email = localStorage.getItem("email") || "";
+    const name = localStorage.getItem("userName") || "User";
+    
+    setUserEmail(email);
+    setUserName(name);
+    
+    // Generate initials from name
+    const initials = name
+      .split(" ")
+      .map(word => word.charAt(0).toUpperCase())
+      .slice(0, 2)
+      .join("");
+    setUserInitials(initials || "U");
+  }, []);
 
   const setActiveTab = (tab: Tab) => {
     setSearchParams({ tab });
@@ -26,6 +39,8 @@ export default function CandidateHome() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
+    localStorage.removeItem("email");
+    localStorage.removeItem("userName");
     navigate("/landing");
   };
 
@@ -49,7 +64,7 @@ export default function CandidateHome() {
                   : "text-gray-600 hover:text-gray-900"
               }`}
             >
-              <Briefcase className="w-4 h-4" />
+              <Briefcase className="w-4 h-4 text-teal-600" />
               Apply
             </button>
             <button
@@ -60,7 +75,7 @@ export default function CandidateHome() {
                   : "text-gray-600 hover:text-gray-900"
               }`}
             >
-              <User className="w-4 h-4" />
+              <User className="w-4 h-4 text-teal-600" />
               Me
             </button>
           </nav>
@@ -71,10 +86,10 @@ export default function CandidateHome() {
               onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
               className="flex items-center gap-3 bg-gray-100 hover:bg-gray-200 rounded-full pl-2 pr-4 py-2 transition-all"
             >
-              <div className="w-8 h-8 bg-teal-600 rounded-full flex items-center justify-center text-black font-semibold text-sm">
-                {mockUser.initials}
+              <div className="w-8 h-8 bg-teal-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                {userInitials}
               </div>
-              <span className="text-gray-700 font-medium hidden sm:block">{mockUser.name}</span>
+              <span className="text-gray-700 font-medium hidden sm:block">{userName}</span>
               <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isUserMenuOpen ? "rotate-180" : ""}`} />
             </button>
 
@@ -82,8 +97,8 @@ export default function CandidateHome() {
             {isUserMenuOpen && (
               <div className="absolute right-0 top-full mt-2 w-64 glass-card p-2 shadow-xl border border-white/20">
                 <div className="px-4 py-3 border-b border-gray-200">
-                  <p className="font-semibold text-card-foreground">{mockUser.name}</p>
-                  <p className="text-sm text-muted-foreground">{mockUser.email}</p>
+                  <p className="font-semibold text-card-foreground">{userName}</p>
+                  <p className="text-sm text-muted-foreground">{userEmail}</p>
                 </div>
                 <div className="py-1">
                   <button

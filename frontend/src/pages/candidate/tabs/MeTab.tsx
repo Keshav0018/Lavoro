@@ -14,15 +14,20 @@ import { useToast } from "@/hooks/use-toast";
 type ApplicationStatus = "applied" | "shortlisted" | "resume shortlisted for ai interview" | "ai_interview_done" | "interview_completed" | "rejected" | "hired";
 
 const statusConfig: Record<string, { label: string; color: string; bgColor: string; borderColor: string }> = {
-  applied: { label: "Applied", color: "text-yellow-700", bgColor: "bg-yellow-50", borderColor: "border-yellow-200" },
-  shortlisted: { label: "Selected for AI Interview", color: "text-teal-700", bgColor: "bg-teal-100", borderColor: "border-teal-300" },
-  "resume shortlisted for ai interview": { label: "Selected for AI Interview", color: "text-teal-700", bgColor: "bg-teal-50", borderColor: "border-teal-200" },
-  ai_interview_done: { label: "AI Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100", borderColor: "border-blue-300" },
-  coding_round_done: { label: "Coding Round Completed", color: "text-purple-700", bgColor: "bg-purple-100", borderColor: "border-purple-300" },
-  both_completed: { label: "All Rounds Completed", color: "text-indigo-700", bgColor: "bg-indigo-100", borderColor: "border-indigo-300" },
-  interview_completed: { label: "Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100", borderColor: "border-blue-300" },
-  rejected: { label: "Rejected", color: "text-red-600", bgColor: "bg-red-50", borderColor: "border-red-200" },
-  hired: { label: "Hired", color: "text-teal-600", bgColor: "bg-teal-50", borderColor: "border-teal-300" },
+  applied: { label: "Applied", color: "text-gray-700", bgColor: "bg-gray-100", borderColor: "border-gray-200" },
+  shortlisted: { label: "Selected for AI Interview", color: "text-emerald-700", bgColor: "bg-emerald-50", borderColor: "border-emerald-200" },
+  "resume shortlisted for ai interview": { label: "Selected for AI Interview", color: "text-emerald-700", bgColor: "bg-emerald-50", borderColor: "border-emerald-200" },
+  ai_interview_done: { label: "AI Interview Completed", color: "text-blue-700", bgColor: "bg-blue-50", borderColor: "border-blue-200" },
+  coding_round_done: { label: "Coding Round Completed", color: "text-purple-700", bgColor: "bg-purple-50", borderColor: "border-purple-200" },
+  both_completed: { 
+    label: "All Rounds Completed", 
+    color: "text-teal-900", 
+    bgColor: "bg-gradient-to-r from-teal-50 to-emerald-50 shadow-sm", 
+    borderColor: "border-teal-200/60" 
+  },
+  interview_completed: { label: "Interview Completed", color: "text-blue-700", bgColor: "bg-blue-50", borderColor: "border-blue-200" },
+  rejected: { label: "Status Update", color: "text-gray-500", bgColor: "bg-gray-50", borderColor: "border-gray-200" },
+  hired: { label: "Hired", color: "text-teal-700", bgColor: "bg-teal-50", borderColor: "border-teal-200" },
 };
 
 // Helper function to determine smart status
@@ -148,7 +153,8 @@ export default function MeTab() {
                       <td className="py-4 px-6 text-center text-muted-foreground">{app.company_name}</td>
                       <td className="py-4 px-6 text-center text-muted-foreground capitalize">{app.job.role_level}</td>
                       <td className="py-4 px-6 text-center">
-                        <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium border ${status.bgColor} ${status.color} ${status.borderColor}`}>
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${status.bgColor} ${status.color} ${status.borderColor}`}>
+                          {status === statusConfig.both_completed && <CheckCircle className="w-3.5 h-3.5 text-teal-600" />}
                           {status.label}
                         </span>
                       </td>
@@ -157,7 +163,7 @@ export default function MeTab() {
                           <div className="flex flex-col gap-2">
                             <button
                               onClick={() => navigate(`/candidate/interview/${app.job.id}`)}
-                              className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-black rounded-lg font-medium transition-colors text-sm w-full justify-center"
+                              className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-lg font-medium transition-colors text-sm w-full justify-center shadow-sm"
                             >
                               <Play className="w-4 h-4" />
                               Start AI Interview
@@ -165,7 +171,7 @@ export default function MeTab() {
                             {hasDsaRound && !codingDone && (
                               <button
                                 onClick={() => navigate(`/candidate/coding-round/${app.job.id}`)}
-                                className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-black rounded-lg font-medium transition-colors text-sm w-full justify-center shadow-sm"
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-gray-50 text-gray-900 border border-gray-200 rounded-lg font-medium transition-colors text-sm w-full justify-center shadow-sm"
                               >
                                 <Code className="w-4 h-4" />
                                 Start Coding Round
@@ -175,13 +181,16 @@ export default function MeTab() {
                         ) : needsCodingRound ? (
                           <button
                             onClick={() => navigate(`/candidate/coding-round/${app.job.id}`)}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-black rounded-lg font-medium transition-colors text-sm"
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-lg font-medium transition-colors text-sm shadow-sm"
                           >
                             <Code className="w-4 h-4" />
                             Start Coding Round
                           </button>
                         ) : allDone ? (
-                          <span className="text-teal-600 font-medium">✓ Completed</span>
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-teal-50 to-emerald-50 text-teal-900 border border-teal-200/60 rounded-full text-xs font-medium shadow-sm">
+                            <CheckCircle className="w-3.5 h-3.5 text-teal-600" />
+                            Completed
+                          </span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
@@ -203,11 +212,11 @@ export default function MeTab() {
         <div className="bg-gradient-to-r from-gray-900 to-gray-800 px-8 py-6">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center">
-              <Github className="w-8 h-8 text-black" />
+              <Github className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-black">GitHub Profile</h2>
-              <p className="text-black/60 text-sm">Showcase your coding projects</p>
+              <h2 className="text-xl font-bold text-white">GitHub Profile</h2>
+              <p className="text-white/60 text-sm">Showcase your coding projects</p>
             </div>
           </div>
         </div>

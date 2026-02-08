@@ -163,9 +163,9 @@ export default function Apply() {
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/landing" className="flex items-center gap-2">
             <Rocket className="w-8 h-8 text-teal-400" />
-            <span className="text-2xl font-bold text-gray-900">LAVORO</span>
+            <span className="text-2xl font-bold text-white">LAVORO</span>
           </Link>
-          <Link to="/me" className="text-black/80 hover:text-black transition-colors">
+          <Link to="/me" className="text-white/80 hover:text-white transition-colors">
             My Applications
           </Link>
         </div>
@@ -177,9 +177,9 @@ export default function Apply() {
           {/* Back Link */}
           <Link 
             to="/landing" 
-            className="inline-flex items-center gap-2 text-black/70 hover:text-black mb-6 transition-colors"
+            className="inline-flex items-center gap-2 text-white/70 hover:text-white mb-6 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-white" />
             Back to Jobs
           </Link>
 
@@ -213,7 +213,7 @@ export default function Apply() {
             ) : (
               <button
                 onClick={() => setIsModalOpen(true)}
-                className="w-full bg-teal-500 hover:bg-teal-600 text-black py-4 rounded-xl font-semibold text-lg transition-all shadow-lg shadow-teal-500/20 hover:shadow-teal-600/30"
+                className="w-full bg-teal-500 hover:bg-teal-600 text-white py-4 rounded-xl font-semibold text-lg transition-all shadow-lg shadow-teal-500/20 hover:shadow-teal-600/30"
               >
                 Apply Now
               </button>
@@ -232,7 +232,7 @@ export default function Apply() {
           />
           
           {/* Modal */}
-          <div className="relative w-full max-w-md glass-card p-8 bg-white/90 backdrop-blur-xl border border-white/30 shadow-2xl">
+          <div className="relative w-full max-w-md bg-white rounded-xl p-8 border border-gray-200 shadow-xl">
             {/* Close Button */}
             <button
               onClick={closeModal}
@@ -241,11 +241,11 @@ export default function Apply() {
               <X className="w-6 h-6" />
             </button>
 
-            <h2 className="text-2xl font-bold text-card-foreground mb-6">Apply for this Job</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">Apply for this Job</h2>
 
             {/* Resume Upload */}
             <div className="mb-6">
-              <label className="block text-card-foreground text-sm font-medium mb-3">
+              <label className="block text-gray-700 text-sm font-medium mb-3">
                 Resume (PDF only)
               </label>
               <div
@@ -257,7 +257,7 @@ export default function Apply() {
                     ? "border-teal-500 bg-teal-50"
                     : file
                     ? "border-teal-400 bg-teal-50"
-                    : "border-teal-200 hover:border-teal-300 bg-white/50"
+                    : "border-gray-300 hover:border-teal-400 bg-gray-50"
                 }`}
               >
                 <input
@@ -272,8 +272,8 @@ export default function Apply() {
                     <div className="flex items-center justify-center gap-3">
                       <FileText className="w-8 h-8 text-teal-600" />
                       <div className="text-left">
-                        <p className="font-medium text-card-foreground">{file.name}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="font-medium text-gray-900">{file.name}</p>
+                        <p className="text-sm text-gray-500">
                           {(file.size / 1024 / 1024).toFixed(2)} MB
                         </p>
                       </div>
@@ -290,10 +290,10 @@ export default function Apply() {
                   ) : (
                     <>
                       <Upload className="w-12 h-12 text-teal-400 mx-auto mb-3" />
-                      <p className="text-card-foreground font-medium mb-1">
+                      <p className="text-gray-900 font-medium mb-1">
                         Drag & drop your resume here
                       </p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-gray-500">
                         or click to browse (PDF only)
                       </p>
                     </>
@@ -306,17 +306,17 @@ export default function Apply() {
             <div className="flex gap-3">
               <button
                 onClick={closeModal}
-                className="flex-1 py-3 rounded-xl font-medium border border-teal-200 text-card-foreground hover:bg-teal-50 transition-colors"
+                className="flex-1 py-3 rounded-xl font-medium border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting || !file}
-                className={`flex-1 py-3 rounded-xl font-semibold text-black transition-all ${
+                className={`flex-1 py-3 rounded-xl font-semibold text-white transition-all ${
                   isSubmitting || !file
                     ? "bg-teal-300 cursor-not-allowed"
-                    : "bg-teal-500 hover:bg-teal-600 shadow-lg shadow-teal-500/20"
+                    : "bg-teal-500 hover:bg-teal-600"
                 }`}
               >
                 {isSubmitting ? "Submitting..." : "Submit Application"}
