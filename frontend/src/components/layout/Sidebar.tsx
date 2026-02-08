@@ -8,7 +8,8 @@ import {
   Settings,
   HelpCircle,
   Brain,
-  Code
+  Code,
+  Trophy
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -18,6 +19,7 @@ const navItems = [
   { icon: Wrench, path: "/resume-shortlisting", label: "Resume Shortlisting" },
   { icon: Brain, path: "/ai-interview", label: "AI Interview" },
   { icon: Code, path: "/dsa-analysis", label: "DSA Analysis" },
+  { icon: Trophy, path: "/final-report", label: "Final Report" },
   { icon: BarChart3, path: "/analytics", label: "Analytics" },
 ];
 

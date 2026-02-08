@@ -30,6 +30,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.interview_event import router as interview_event_router
 from app.api.coding_api import router as coding_router
 from app.api.coding_results_api import router as coding_results_router
+from app.api.final_report_api import router as final_report_router
 
 
 
@@ -85,6 +86,7 @@ app.include_router(ai_interview_router)
 app.include_router(interview_event_router)
 app.include_router(coding_router)
 app.include_router(coding_results_router)
+app.include_router(final_report_router)
 
 
 

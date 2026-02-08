@@ -180,7 +180,7 @@ Candidate projects: {project_list}
 
 Create exactly:
 - 4 technical questions about the skills listed above
-- 2 behavioral questions about teamwork and problem-solving
+- 2 behavioral questions about situaltional hypothetical scenarios of teamwork and problem solving
 
 Return ONLY valid JSON in this exact format:
 {{"questions":{{"What is X?": {{"type":"technical","reference_answers":["answer1","answer2"],"keywords":["k1","k2","k3","k4","k5","k6","k7","k8"],"max_marks":10}},"Tell me about Y": {{"type":"behavioral","max_marks":10}}}}}}"""

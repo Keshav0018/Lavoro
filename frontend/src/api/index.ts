@@ -1357,3 +1357,137 @@ export const getCodingSessionSecurity = async (sessionId: string): Promise<Codin
   const response = await api.get<CodingSessionSecurity>(`/coding-results/security/${sessionId}`);
   return response.data;
 };
+
+
+// =====================================================================
+// FINAL REPORT API
+// =====================================================================
+
+export interface FinalReportJob {
+  id: number;
+  title: string;
+  role_level: string | null;
+  has_dsa_round: boolean;
+  candidates_evaluated: number;
+}
+
+export interface AggregateScore {
+  aggregate_score: number;
+  performance_level: string;
+  hiring_recommendation: string;
+  weights: {
+    resume: number;
+    coding: number;
+    interview: number;
+  };
+}
+
+export interface ResumeGitHub {
+  available: boolean;
+  repos_analyzed: number;
+  authentic_count: number;
+  tutorial_count: number;
+  verdict: string;
+  overall_score: number;
+}
+
+export interface ResumeProject {
+  name: string;
+  domain: string;
+  tech_stack: string[];
+  confidence: number;
+}
+
+export interface ResumeScore {
+  score: number;
+  selected_for_interview: boolean;
+  decision: string;
+  decision_reason: string;
+  passed: boolean;
+  core_skills_matched: string[];
+  core_skills_missing: string[];
+  core_match_ratio: number;
+  avg_core_score: number;
+  github: ResumeGitHub;
+  projects: ResumeProject[];
+  strengths: string[];
+  weaknesses: string[];
+  overall_assessment: string;
+  recommendation: string;
+  recommendation_reasoning: string;
+  interview_focus_areas: string[];
+  red_flags: string[];
+  green_flags: string[];
+  notable_observations: string[];
+}
+
+export interface CodingScore {
+  score: number;
+  total_score: number;
+  max_score: number;
+  performance_level: string;
+  easy_passed: number;
+  easy_total: number;
+  medium_passed: number;
+  medium_total: number;
+  hiring_recommendation: string;
+  strengths: string[];
+  improvements: string[];
+  executive_summary: string | null;
+}
+
+export interface InterviewScore {
+  score: number;
+  total_score: number;
+  max_score: number;
+  average_score: number;
+  performance_level: string;
+  technical_score: number;
+  technical_max: number;
+  technical_percentage: number;
+  behavioral_score: number;
+  behavioral_max: number;
+  behavioral_percentage: number;
+  hiring_recommendation: string;
+  strengths: string[];
+  improvements: string[];
+  technical_skills: string[];
+  soft_skills: Record<string, unknown>;
+  executive_summary: string | null;
+}
+
+export interface CandidateReport {
+  rank: number;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_email: string;
+  aggregate: AggregateScore;
+  resume: ResumeScore;
+  coding: CodingScore | null;
+  interview: InterviewScore;
+}
+
+export interface FinalReport {
+  job_id: number;
+  job_title: string;
+  has_dsa_round: boolean;
+  total_candidates: number;
+  weights: {
+    resume: number;
+    coding: number;
+    interview: number;
+  };
+  candidates: CandidateReport[];
+}
+
+// Get all jobs that have final report data
+export const getJobsWithFinalReport = async (): Promise<{ jobs: FinalReportJob[] }> => {
+  const response = await api.get<{ jobs: FinalReportJob[] }>('/final-report/jobs');
+  return response.data;
+};
+
+// Get full final report for a specific job
+export const getFinalReport = async (jobId: number): Promise<FinalReport> => {
+  const response = await api.get<FinalReport>(`/final-report/${jobId}`);
+  return response.data;
+};
