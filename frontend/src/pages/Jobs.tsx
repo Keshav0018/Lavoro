@@ -23,10 +23,10 @@ const stageConfig: Record<JobStage, { label: string; icon: React.ReactNode; colo
     bgColor: "bg-amber-50" 
   },
   "resume shortlisted": { 
-    label: "Resume Shortlisted", 
-    icon: <FileText className="w-4 h-4" />, 
-    color: "text-teal-600", 
-    bgColor: "bg-teal-50" 
+    label: "Resumes Shortlisted", 
+    icon: <CheckCircle2 className="w-4 h-4" />, 
+    color: "text-emerald-700", 
+    bgColor: "bg-emerald-50 border border-emerald-200" 
   },
   ai_interview: { 
     label: "AI Interview in Progress", 
@@ -112,7 +112,7 @@ const Jobs = () => {
           </div>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 text-black font-semibold hover:bg-teal-700 transition-all shadow-lg shadow-teal-600/25"
+            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700 transition-all shadow-lg shadow-teal-600/25"
           >
             <Plus className="w-5 h-5" />
             Create Job
@@ -146,7 +146,7 @@ const Jobs = () => {
             <p className="text-gray-500 mb-6">Create your first job posting to start hiring</p>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 text-black font-semibold hover:bg-teal-700 transition-all shadow-lg shadow-teal-600/25"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700 transition-all shadow-lg shadow-teal-600/25"
             >
               <Plus className="w-5 h-5" />
               Create Your First Job

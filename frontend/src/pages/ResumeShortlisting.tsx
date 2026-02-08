@@ -290,7 +290,7 @@ const ResumeShortlisting = () => {
               setShortlistingResult(null);
             }}
             disabled={loadingJobs}
-            className="w-56 pl-3 pr-8 py-2 text-sm bg-white/10 backdrop-blur border border-white/20 rounded-md text-black font-medium appearance-none cursor-pointer hover:bg-white/15 hover:border-white/30 focus:outline-none focus:ring-1 focus:ring-white/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-56 pl-3 pr-8 py-2 text-sm bg-white border border-gray-200 rounded-md text-gray-900 font-medium appearance-none cursor-pointer hover:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <option value="" className="text-gray-800">
               {loadingJobs ? "Loading..." : "Select a job..."}
@@ -307,10 +307,10 @@ const ResumeShortlisting = () => {
         <button
           onClick={handleStartShortlisting}
           disabled={!selectedJobId || isShortlisting}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-all shadow-sm ${
             selectedJobId && !isShortlisting
-              ? 'bg-white text-teal-700 hover:bg-white/90'
-              : 'bg-white/20 text-black/50 cursor-not-allowed'
+              ? 'bg-teal-600 text-white hover:bg-teal-700'
+              : 'bg-gray-100 text-gray-400 cursor-not-allowed'
           }`}
         >
           {isShortlisting ? (
@@ -554,10 +554,10 @@ const ResumeShortlisting = () => {
                           <td className="py-4 px-6 text-center">
                             <button
                               onClick={() => setSelectedCandidate(resume)}
-                              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-50 text-teal-700 text-sm font-medium hover:bg-teal-100 transition-colors"
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 transition-colors"
                             >
                               <Eye className="w-4 h-4" />
-                              Details
+                              View Resume
                             </button>
                           </td>
                         </tr>
@@ -599,18 +599,17 @@ const ResumeShortlisting = () => {
           
           {/* Modal Panel */}
           <div 
-            className="relative w-full max-w-2xl h-full glass-modal shadow-2xl overflow-y-auto animate-slide-in-right"
+            className="relative w-full max-w-2xl h-full bg-white shadow-xl overflow-y-auto animate-slide-in-right"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header - Glassmorphic */}
-            <div className="sticky top-0 z-10 backdrop-blur-xl bg-white/80 border-b border-teal-100/50">
+            {/* Modal Header */}
+            <div className="sticky top-0 z-10 bg-white border-b border-gray-100">
               <div className="p-6">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-4">
-                    {/* Avatar with glow */}
+                    {/* Avatar */}
                     <div className="relative">
-                      <div className="absolute inset-0 bg-teal-400/20 rounded-full blur-md" />
-                      <div className="relative w-14 h-14 rounded-full bg-gradient-to-br from-teal-100 to-teal-100 flex items-center justify-center text-teal-700 text-xl font-bold border-2 border-teal-200/50">
+                      <div className="relative w-14 h-14 rounded bg-teal-600 flex items-center justify-center text-white text-xl font-bold shadow-sm">
                         {selectedCandidate.candidate_name?.split(' ').map(n => n[0]).join('') || '?'}
                       </div>
                     </div>
@@ -627,9 +626,9 @@ const ResumeShortlisting = () => {
                   </div>
                   <button 
                     onClick={() => setSelectedCandidate(null)}
-                    className="w-9 h-9 rounded-full bg-gray-100/80 backdrop-blur flex items-center justify-center hover:bg-gray-200/80 transition-all hover:scale-105"
+                    className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors"
                   >
-                    <XCircle className="w-5 h-5 text-gray-500" />
+                    <XCircle className="w-5 h-5 text-gray-600" />
                   </button>
                 </div>
               </div>
@@ -641,7 +640,7 @@ const ResumeShortlisting = () => {
               <section className="glass-section-dark rounded-md p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <div className={`w-12 h-12 rounded-md flex items-center justify-center backdrop-blur ${
+                    <div className={`w-12 h-12 rounded flex items-center justify-center ${
                       scores.final >= 55 ? 'bg-teal-100/80' : scores.final >= 35 ? 'bg-amber-100/80' : 'bg-red-100/80'
                     }`}>
                       <Award className={`w-6 h-6 ${
@@ -660,7 +659,7 @@ const ResumeShortlisting = () => {
                       </div>
                     </div>
                   </div>
-                  <div className={`px-4 py-2 rounded-md border-2 backdrop-blur-sm ${decisionBadge.class}`}>
+                  <div className={`px-4 py-2 rounded border ${decisionBadge.class}`}>
                     <p className="font-semibold text-sm">{decisionBadge.label}</p>
                   </div>
                 </div>
@@ -671,13 +670,12 @@ const ResumeShortlisting = () => {
 
               {/* Manual Review Actions - Only show for manual_review decision */}
               {scores.decision.toLowerCase().includes("manual") || scores.decision.toLowerCase().includes("review") ? (
-                <section className="glass-section rounded-md p-5 shadow-sm bg-white/50 border border-teal-100/50">
+                <section className="bg-white border border-amber-200 rounded-md p-5 shadow-sm">
                     <h3 className="text-sm font-semibold text-gray-700 mb-3">Manual Review Required</h3>
                     <div className="flex gap-3">
                         <button
                             onClick={() => handleManualReview("proceed")}
-                            disabled={reviewingCandidateId === selectedCandidate.resume_id}
-                            className="flex-1 bg-teal-600 hover:bg-teal-700 text-black font-medium py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg shadow-teal-200 disabled:opacity-70 disabled:cursor-wait"
+                            className="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-medium py-2.5 px-4 rounded transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-wait"
                         >
                             {reviewingCandidateId === selectedCandidate.resume_id ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -687,9 +685,8 @@ const ResumeShortlisting = () => {
                             Shortlist for AI Interview
                         </button>
                         <button
-                            onClick={() => handleManualReview("reject")}
                             disabled={reviewingCandidateId === selectedCandidate.resume_id}
-                            className="flex-1 bg-white border border-red-200 text-red-600 hover:bg-red-50 font-medium py-2.5 px-4 rounded-lg transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-wait"
+                            className="flex-1 bg-white border border-red-200 text-red-600 hover:bg-red-50 font-medium py-2.5 px-4 rounded transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-wait"
                         >
                             {reviewingCandidateId === selectedCandidate.resume_id ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -701,9 +698,9 @@ const ResumeShortlisting = () => {
                     </div>
                 </section>
               ) : (
-                <section className="glass-section rounded-md p-5 shadow-sm bg-white/50 border border-gray-100/50">
+                <section className="bg-white border border-gray-100 rounded-md p-5 shadow-sm">
                     <h3 className="text-sm font-semibold text-gray-700 mb-2">Decision Status</h3>
-                    <div className={`flex items-center gap-2 px-4 py-3 rounded-lg border-2 ${
+                    <div className={`flex items-center gap-2 px-4 py-3 rounded border ${
                       scores.decision.toLowerCase().includes("ai_interview") || scores.decision.toLowerCase().includes("interview")
                         ? "bg-teal-50 border-teal-200"
                         : "bg-red-50 border-red-200"
@@ -779,22 +776,22 @@ const ResumeShortlisting = () => {
 
               {/* AI Review Section - Glassmorphic */}
               {aiReview && (
-                <section className="glass-section rounded-md overflow-hidden shadow-lg">
+                <section className="border border-teal-100 rounded-md overflow-hidden bg-teal-50/30">
                   {/* Header with gradient */}
-                  <div className="bg-gradient-to-r from-teal-600 via-teal-600 to-teal-600 px-5 py-4 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-white/20 backdrop-blur flex items-center justify-center">
-                      <Sparkles className="w-5 h-5 text-black" />
+                  <div className="bg-teal-600 px-5 py-4 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded bg-white/20 flex items-center justify-center">
+                      <Sparkles className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-black font-bold">AI Review & Analysis</h3>
+                      <h3 className="text-white font-bold">AI Review & Analysis</h3>
                       <p className="text-teal-100 text-xs">Comprehensive candidate evaluation</p>
                     </div>
                   </div>
                   
-                  <div className="p-5 space-y-4 bg-gradient-to-b from-teal-50/50 to-transparent">
+                  <div className="p-5 space-y-4 bg-gray-50/50">
                     {/* Overall Assessment */}
                     {aiReview.overall_assessment && (
-                      <div className="glass-section rounded-md p-4">
+                      <div className="bg-white border border-teal-100/50 rounded-md p-4">
                         <p className="text-gray-700 text-sm leading-relaxed">{aiReview.overall_assessment}</p>
                       </div>
                     )}
@@ -1156,7 +1153,7 @@ const ResumeShortlisting = () => {
                     href={`http://127.0.0.1:8000/${selectedCandidate.resume_url}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full py-3.5 px-4 bg-gradient-to-r from-teal-600 to-teal-600 text-black rounded-md font-medium hover:from-teal-700 hover:to-teal-700 transition-all shadow-lg shadow-teal-500/20"
+                    className="flex items-center justify-center gap-2 w-full py-3.5 px-4 bg-teal-600 text-white rounded-md font-medium hover:bg-teal-700 transition-all"
                   >
                     <FileText className="w-5 h-5" />
                     View Full Resume

@@ -70,7 +70,7 @@ export function DashboardLayout({ children, userName, customHeader, hideDefaultH
               <button className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors">
                 <Bell className="w-4 h-4 text-gray-600" />
               </button>
-              <button className="btn-glow text-sm">
+              <button className="btn-glow text-sm text-white">
                 Add new
               </button>
             </div>

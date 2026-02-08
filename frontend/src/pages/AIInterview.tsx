@@ -248,7 +248,7 @@ const AIInterview = () => {
               setResults(null);
             }}
             disabled={loadingJobs}
-            className="w-56 pl-3 pr-8 py-2 text-sm bg-white/10 backdrop-blur border border-white/20 rounded-md text-black font-medium appearance-none cursor-pointer hover:bg-white/15 hover:border-white/30 focus:outline-none focus:ring-1 focus:ring-white/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-56 pl-3 pr-8 py-2 text-sm bg-white border border-gray-200 rounded-md text-gray-900 font-medium appearance-none cursor-pointer hover:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <option value="" className="text-gray-800">
               {loadingJobs ? "Loading..." : "Select a job..."}
@@ -419,17 +419,17 @@ const AIInterview = () => {
                           <td className="py-4 px-6 text-center">
                             <button
                               onClick={() => handleViewSecurity(interview.interview_id)}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${secBadge.class}`}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
                               title="View Security Report"
                             >
-                              <SecIcon className="w-4 h-4" />
-                              {secBadge.label}
+                              <SecIcon className={`w-4 h-4 ${secBadge.class.split(' ')[1]}`} />
+                              Security
                             </button>
                           </td>
                           <td className="py-4 px-6 text-center">
                             <button
                               onClick={() => handleViewDetails(interview.interview_id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg hover:bg-teal-100 transition-colors text-sm font-medium"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors text-sm font-medium shadow-sm"
                             >
                               <Eye className="w-4 h-4" />
                               View Details
@@ -502,43 +502,48 @@ const AIInterview = () => {
 
         {/* Detail Modal */}
         {selectedResult && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+          <div className="modal-backdrop flex items-center justify-center p-4" onClick={() => setSelectedResult(null)}>
+            <div 
+              className="glass-modal max-w-4xl w-full max-h-[90vh] overflow-hidden animate-scale-in"
+              onClick={(e) => e.stopPropagation()}
+            >
               {/* Modal Header */}
-              <div className="px-6 py-4 bg-gradient-to-r from-teal-600 to-teal-600 text-black flex items-center justify-between">
+              <div className="px-6 py-4 border-b border-teal-100 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                    <UserCheck className="w-6 h-6" />
+                  <div className="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center">
+                    <UserCheck className="w-6 h-6 text-teal-600" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-semibold">{selectedResult.candidate.name}</h2>
-                    <p className="text-teal-100 text-sm">{selectedResult.job.title}</p>
+                    <h2 className="text-xl font-bold text-teal-950">{selectedResult.candidate.name}</h2>
+                    <p className="text-teal-600/80 text-sm">{selectedResult.job.title}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setSelectedResult(null)}
-                  className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+                  className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center hover:bg-gray-100 transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5 text-gray-500" />
                 </button>
               </div>
 
               {/* Modal Content */}
               <div className="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
                 {/* Executive Summary */}
-                <div className="mb-6 p-4 bg-gradient-to-r from-teal-50 to-teal-50 rounded-xl border border-teal-100">
-                  <div className="flex items-start gap-3">
-                    <Sparkles className="w-5 h-5 text-teal-600 mt-0.5" />
+                <div className="mb-6 p-5 glass-section rounded-xl">
+                  <div className="flex items-start gap-4">
+                    <div className="p-2 bg-teal-100 rounded-lg">
+                      <Sparkles className="w-5 h-5 text-teal-600" />
+                    </div>
                     <div>
                       <h3 className="font-semibold text-gray-900 mb-1">Executive Summary</h3>
-                      <p className="text-gray-700">{selectedResult.recommendation.executive_summary}</p>
+                      <p className="text-gray-600 leading-relaxed">{selectedResult.recommendation.executive_summary}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Scores Overview */}
                 <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="p-4 bg-gray-50 rounded-xl text-center">
+                  <div className="p-4 glass-section text-center">
                     <p className="text-sm text-gray-500 mb-1">Overall Score</p>
                     <p className={`text-3xl font-bold ${getScoreColor(selectedResult.scores.percentage)}`}>
                       {selectedResult.scores.percentage}%
@@ -547,7 +552,7 @@ const AIInterview = () => {
                       {selectedResult.scores.total_score}/{selectedResult.scores.max_score} points
                     </p>
                   </div>
-                  <div className="p-4 bg-teal-50 rounded-xl text-center">
+                  <div className="p-4 bg-teal-50 rounded-md text-center">
                     <p className="text-sm text-gray-500 mb-1">Technical Round</p>
                     <p className={`text-3xl font-bold ${getScoreColor(selectedResult.technical_round.percentage)}`}>
                       {selectedResult.technical_round.percentage}%
@@ -556,7 +561,7 @@ const AIInterview = () => {
                       {selectedResult.technical_round.questions_count} questions
                     </p>
                   </div>
-                  <div className="p-4 bg-purple-50 rounded-xl text-center">
+                  <div className="p-4 bg-purple-50 rounded-md text-center">
                     <p className="text-sm text-gray-500 mb-1">Behavioral Round</p>
                     <p className={`text-3xl font-bold ${getScoreColor(selectedResult.behavioral_round.percentage)}`}>
                       {selectedResult.behavioral_round.percentage}%
@@ -568,7 +573,7 @@ const AIInterview = () => {
                 </div>
 
                 {/* Hiring Recommendation */}
-                <div className="mb-6 p-4 bg-gray-50 rounded-xl">
+                <div className="mb-6 p-5 glass-section rounded-xl">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-semibold text-gray-900 mb-1">Hiring Recommendation</h3>
@@ -578,7 +583,7 @@ const AIInterview = () => {
                       const recBadge = getRecommendationBadge(selectedResult.recommendation.hiring_recommendation);
                       const RecIcon = recBadge.icon;
                       return (
-                        <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-lg font-semibold ${recBadge.class}`}>
+                        <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-lg font-semibold ${recBadge.class}`}>
                           <RecIcon className="w-5 h-5" />
                           {recBadge.label}
                         </span>
@@ -589,7 +594,7 @@ const AIInterview = () => {
 
                 {/* Strengths & Improvements */}
                 <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="p-4 bg-teal-50 rounded-xl">
+                  <div className="p-4 bg-teal-50 rounded-md">
                     <h3 className="font-semibold text-teal-800 mb-3 flex items-center gap-2">
                       <ThumbsUp className="w-4 h-4" />
                       Strengths
@@ -603,7 +608,7 @@ const AIInterview = () => {
                       ))}
                     </ul>
                   </div>
-                  <div className="p-4 bg-amber-50 rounded-xl">
+                  <div className="p-4 bg-amber-50 rounded-md">
                     <h3 className="font-semibold text-amber-800 mb-3 flex items-center gap-2">
                       <Target className="w-4 h-4" />
                       Areas for Improvement
@@ -644,7 +649,7 @@ const AIInterview = () => {
                   </h3>
                   <div className="grid grid-cols-2 gap-3">
                     {Object.entries(selectedResult.analysis.soft_skills_assessment).map(([skill, assessment]) => (
-                      <div key={skill} className="p-3 bg-gray-50 rounded-lg">
+                      <div key={skill} className="p-4 glass-section rounded-xl hover:shadow-md transition-shadow">
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-sm font-medium text-gray-700 capitalize">{skill.replace('_', ' ')}</span>
                           <span className={`text-sm font-bold ${getScoreColor(assessment.score * 10)}`}>
@@ -671,7 +676,7 @@ const AIInterview = () => {
                   </h3>
                   <div className="space-y-4">
                     {selectedResult.question_evaluations.map((qe) => (
-                      <div key={qe.question_number} className="p-4 bg-gray-50 rounded-xl">
+                      <div key={qe.question_number} className="p-4 glass-section rounded-xl">
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex items-center gap-2">
                             <span className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-bold ${
@@ -711,7 +716,7 @@ const AIInterview = () => {
                 </div>
 
                 {/* Recruiter Notes */}
-                <div className="p-4 bg-gray-50 rounded-xl">
+                <div className="p-4 glass-section rounded-xl">
                   <h3 className="font-semibold text-gray-900 mb-3">Your Notes</h3>
                   <textarea
                     value={recruiterNotes}
@@ -722,7 +727,7 @@ const AIInterview = () => {
                   <button
                     onClick={handleSaveNotes}
                     disabled={savingNotes}
-                    className="mt-2 px-4 py-2 bg-teal-600 text-black rounded-lg hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+                    className="mt-2 px-4 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2"
                   >
                     {savingNotes ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                     Save Notes
@@ -755,31 +760,34 @@ const AIInterview = () => {
 
         {/* Security Report Modal */}
         {securityReport && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+          <div className="modal-backdrop flex items-center justify-center p-4" onClick={() => setSecurityReport(null)}>
+            <div 
+              className="glass-modal max-w-4xl w-full max-h-[90vh] overflow-hidden animate-scale-in rounded-lg"
+              onClick={(e) => e.stopPropagation()}
+            >
               {/* Modal Header */}
-              <div className="px-6 py-4 bg-gradient-to-r from-teal-600 to-indigo-600 text-black flex items-center justify-between">
+              <div className="px-6 py-4 border-b border-teal-100 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                    <Shield className="w-6 h-6" />
+                  <div className="w-10 h-10 bg-teal-50 rounded-lg flex items-center justify-center">
+                    <Shield className="w-5 h-5 text-teal-600" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-semibold">Security Report</h2>
-                    <p className="text-teal-100 text-sm">{securityReport.candidate.name} • {securityReport.job.title}</p>
+                    <h2 className="text-lg font-bold text-teal-950">Security Report</h2>
+                    <p className="text-teal-600/80 text-sm">{securityReport.candidate.name} • {securityReport.job.title}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setSecurityReport(null)}
-                  className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+                  className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center hover:bg-gray-100 transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4 text-gray-500" />
                 </button>
               </div>
 
               {/* Modal Content */}
               <div className="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
                 {/* Security Score Overview */}
-                <div className="mb-6 p-6 bg-gradient-to-r from-teal-50 to-indigo-50 rounded-xl border border-teal-100">
+                <div className="mb-6 p-6 glass-section rounded-lg border-l-4 border-l-teal-500">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 mb-1">Overall Security Score</h3>
@@ -794,11 +802,11 @@ const AIInterview = () => {
                       }`}>
                         {securityReport.security_score.toFixed(0)}%
                       </span>
-                      <span className={`block mt-1 px-3 py-1 rounded-full text-sm font-medium ${
-                        securityReport.risk_level === "SECURE" ? "bg-teal-100 text-teal-700" :
-                        securityReport.risk_level === "MILD" ? "bg-teal-100 text-teal-700" :
-                        securityReport.risk_level === "SUSPICIOUS" ? "bg-amber-100 text-amber-700" :
-                        "bg-red-100 text-red-700"
+                      <span className={`block mt-1 px-3 py-1 rounded-md text-xs font-medium uppercase tracking-wide ${
+                        securityReport.risk_level === "SECURE" ? "bg-teal-50 text-teal-700 border border-teal-100" :
+                        securityReport.risk_level === "MILD" ? "bg-teal-50 text-teal-700 border border-teal-100" :
+                        securityReport.risk_level === "SUSPICIOUS" ? "bg-amber-50 text-amber-700 border border-amber-100" :
+                        "bg-red-50 text-red-700 border border-red-100"
                       }`}>
                         {securityReport.risk_level}
                       </span>
@@ -806,12 +814,12 @@ const AIInterview = () => {
                   </div>
                 </div>
 
-                {/* Metrics Cards */}
+                {/* Metrics Cards - Cleaned up (no bg colors) */}
                 <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="p-4 bg-amber-50 rounded-xl border border-amber-100">
+                  <div className="p-4 glass-section rounded-lg hover:shadow-md transition-shadow">
                     <div className="flex items-center gap-2 mb-2">
                       <EyeOff className="w-5 h-5 text-amber-600" />
-                      <span className="font-semibold text-gray-900">Looking Away</span>
+                      <span className="font-semibold text-gray-700 text-sm">Looking Away</span>
                     </div>
                     <p className={`text-2xl font-bold ${
                       securityReport.metrics.looking_away_percent > 10 ? "text-red-600" :
@@ -820,12 +828,12 @@ const AIInterview = () => {
                     }`}>
                       {securityReport.metrics.looking_away_percent.toFixed(1)}%
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">of interview time</p>
+                    <p className="text-xs text-gray-400 mt-1">of interview time</p>
                   </div>
-                  <div className="p-4 bg-orange-50 rounded-xl border border-orange-100">
+                  <div className="p-4 glass-section rounded-lg hover:shadow-md transition-shadow">
                     <div className="flex items-center gap-2 mb-2">
                       <MonitorOff className="w-5 h-5 text-orange-600" />
-                      <span className="font-semibold text-gray-900">No Face</span>
+                      <span className="font-semibold text-gray-700 text-sm">No Face</span>
                     </div>
                     <p className={`text-2xl font-bold ${
                       securityReport.metrics.no_face_percent > 10 ? "text-red-600" :
@@ -834,12 +842,12 @@ const AIInterview = () => {
                     }`}>
                       {securityReport.metrics.no_face_percent.toFixed(1)}%
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">of interview time</p>
+                    <p className="text-xs text-gray-400 mt-1">of interview time</p>
                   </div>
-                  <div className="p-4 bg-red-50 rounded-xl border border-red-100">
+                  <div className="p-4 glass-section rounded-lg hover:shadow-md transition-shadow">
                     <div className="flex items-center gap-2 mb-2">
                       <MonitorOff className="w-5 h-5 text-red-600" />
-                      <span className="font-semibold text-gray-900">Tab Hidden</span>
+                      <span className="font-semibold text-gray-700 text-sm">Tab Hidden</span>
                     </div>
                     <p className={`text-2xl font-bold ${
                       securityReport.metrics.tab_hidden_percent > 10 ? "text-red-600" :
@@ -848,19 +856,19 @@ const AIInterview = () => {
                     }`}>
                       {securityReport.metrics.tab_hidden_percent.toFixed(1)}%
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">of interview time</p>
+                    <p className="text-xs text-gray-400 mt-1">of interview time</p>
                   </div>
                 </div>
 
-                {/* Event Counts */}
+                {/* Event Counts - Cleaned up */}
                 <div className="mb-6">
-                  <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4" />
+                  <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2 text-sm uppercase tracking-wide">
+                    <AlertTriangle className="w-4 h-4 text-gray-400" />
                     Proctoring Events Detected
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
-                    <div className="p-4 bg-gray-50 rounded-xl flex items-center gap-3">
-                      <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                    <div className="p-4 glass-section rounded-lg flex items-center gap-3">
+                      <div className="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center border border-red-100">
                         <MonitorOff className="w-5 h-5 text-red-600" />
                       </div>
                       <div>
@@ -868,8 +876,8 @@ const AIInterview = () => {
                         <p className="text-xs text-gray-500">Tab Switches</p>
                       </div>
                     </div>
-                    <div className="p-4 bg-gray-50 rounded-xl flex items-center gap-3">
-                      <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                    <div className="p-4 glass-section rounded-lg flex items-center gap-3">
+                      <div className="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center border border-red-100">
                         <Users2 className="w-5 h-5 text-red-600" />
                       </div>
                       <div>
@@ -877,8 +885,8 @@ const AIInterview = () => {
                         <p className="text-xs text-gray-500">Multiple Faces</p>
                       </div>
                     </div>
-                    <div className="p-4 bg-gray-50 rounded-xl flex items-center gap-3">
-                      <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                    <div className="p-4 glass-section rounded-lg flex items-center gap-3">
+                      <div className="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center border border-red-100">
                         <Maximize className="w-5 h-5 text-red-600" />
                       </div>
                       <div>
@@ -902,9 +910,13 @@ const AIInterview = () => {
                         const eventColor = getEventColor(event.event_type);
                         
                         return (
-                          <div key={event.id} className={`p-3 rounded-lg border ${eventColor} flex items-center gap-4`}>
+                          <div key={event.id} className={`p-3 rounded-lg border-l-2 bg-white border-y border-r border-gray-100 flex items-center gap-4 ${
+                             event.event_type.includes('tab') || event.event_type.includes('face') ? 'border-l-red-500' : 'border-l-amber-500'
+                          }`}>
                             <div className="flex-shrink-0">
-                              <EventIcon className="w-5 h-5" />
+                              <EventIcon className={`w-5 h-5 ${
+                                event.event_type.includes('tab') || event.event_type.includes('face') ? 'text-red-500' : 'text-amber-500'
+                              }`} />
                             </div>
                             <div className="flex-grow">
                               <div className="flex items-center justify-between">

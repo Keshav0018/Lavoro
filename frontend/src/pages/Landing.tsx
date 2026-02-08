@@ -30,7 +30,7 @@ export default function Landing() {
           </nav>
           <div className="flex items-center gap-4">
             <Link to="/login" className="text-gray-700 hover:text-gray-900 transition-colors text-sm font-medium">Login</Link>
-            <Link to="/signup" className="bg-teal-600 hover:bg-teal-700 text-black px-5 py-2 rounded-lg font-medium transition-colors text-sm">
+            <Link to="/signup" className="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-lg font-medium transition-colors text-sm">
               Get Started
             </Link>
           </div>
@@ -57,7 +57,7 @@ export default function Landing() {
           </p>
           
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link to="/signup" className="bg-teal-600 hover:bg-teal-700 text-black px-8 py-3 rounded-lg font-medium text-base transition-colors flex items-center gap-2">
+            <Link to="/signup" className="bg-teal-600 hover:bg-teal-700 text-white px-8 py-3 rounded-lg font-medium text-base transition-colors flex items-center gap-2">
               Get Started <ArrowRight className="w-5 h-5" />
             </Link>
             <button className="bg-white border border-gray-200 rounded-lg px-8 py-3 text-gray-700 font-medium text-base hover:bg-gray-50 transition-colors shadow-sm">
@@ -304,7 +304,7 @@ export default function Landing() {
             Stop guessing. Start hiring with clarity.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link to="/signup" className="bg-teal-600 hover:bg-teal-700 text-black px-10 py-4 rounded-lg font-medium text-base transition-all shadow-md flex items-center gap-2">
+            <Link to="/signup" className="bg-teal-600 hover:bg-teal-700 text-white px-10 py-4 rounded-lg font-medium text-base transition-all shadow-md flex items-center gap-2">
               Get Started Free <ArrowRight className="w-5 h-5" />
             </Link>
             <button className="glass-card px-10 py-4 text-slate-700 font-medium text-base hover:shadow-md transition-shadow">
