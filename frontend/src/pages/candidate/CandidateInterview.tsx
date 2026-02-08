@@ -421,7 +421,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
             </div>
             <div className="flex items-center gap-2">
               {videoPermission === "granted" ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                <CheckCircle2 className="w-5 h-5 text-teal-500" />
               ) : videoPermission === "denied" ? (
                 <AlertCircle className="w-5 h-5 text-red-500" />
               ) : (
@@ -438,10 +438,10 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
           <div className="space-y-4">
             <div className="aspect-video bg-black/10 rounded-xl flex flex-col items-center justify-center p-6">
               <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-4 transition-all ${
-                isTestingMic ? "bg-emerald-500/20 animate-pulse" : "bg-muted/50"
+                isTestingMic ? "bg-teal-500/20 animate-pulse" : "bg-muted/50"
               }`}>
                 {micPermission === "granted" ? (
-                  <Mic className={`w-10 h-10 ${isTestingMic ? "text-emerald-500" : "text-muted-foreground"}`} />
+                  <Mic className={`w-10 h-10 ${isTestingMic ? "text-teal-500" : "text-muted-foreground"}`} />
                 ) : (
                   <MicOff className="w-10 h-10 text-muted-foreground" />
                 )}
@@ -449,7 +449,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
               
               <div className="w-full h-3 bg-muted/30 rounded-full overflow-hidden">
                 <div 
-                  className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all duration-100"
+                  className="h-full bg-gradient-to-r from-teal-400 to-teal-600 rounded-full transition-all duration-100"
                   style={{ width: `${micLevel}%` }}
                 />
               </div>
@@ -460,7 +460,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
                   className={`mt-4 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                     isTestingMic 
                       ? "bg-red-500/10 text-red-600 hover:bg-red-500/20"
-                      : "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
+                      : "bg-teal-500/10 text-teal-600 hover:bg-teal-500/20"
                   }`}
                 >
                   {isTestingMic ? "Stop Test" : "Test Microphone"}
@@ -469,7 +469,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
             </div>
             <div className="flex items-center gap-2">
               {micPermission === "granted" ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                <CheckCircle2 className="w-5 h-5 text-teal-500" />
               ) : micPermission === "denied" ? (
                 <AlertCircle className="w-5 h-5 text-red-500" />
               ) : (
@@ -502,7 +502,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
           disabled={!canProceed}
           className={`w-full py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 transition-all ${
             canProceed 
-              ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-500/25" 
+              ? "bg-teal-500 text-black hover:bg-teal-600 shadow-lg shadow-teal-500/25" 
               : "bg-muted text-muted-foreground cursor-not-allowed"
           }`}
         >
@@ -540,9 +540,9 @@ function ConnectingScreen() {
     <div className="min-h-screen bg-gradient-main flex items-center justify-center p-6">
       <div className="text-center">
         <div className="relative w-48 h-48 mx-auto mb-8">
-          <div className="absolute inset-0 rounded-full bg-emerald-500/20 animate-ping" />
-          <div className="absolute inset-4 rounded-full bg-emerald-500/30 animate-pulse" />
-          <div className="absolute inset-8 rounded-full bg-emerald-500/40 animate-pulse animation-delay-200" />
+          <div className="absolute inset-0 rounded-full bg-teal-500/20 animate-ping" />
+          <div className="absolute inset-4 rounded-full bg-teal-500/30 animate-pulse" />
+          <div className="absolute inset-8 rounded-full bg-teal-500/40 animate-pulse animation-delay-200" />
           
           <div className="absolute inset-0 flex items-center justify-center">
             <img 
@@ -553,13 +553,13 @@ function ConnectingScreen() {
           </div>
         </div>
 
-        <h2 className="text-2xl font-bold text-white mb-2">{status}</h2>
-        <p className="text-white/70">Please wait while we set up your interview</p>
+        <h2 className="text-2xl font-bold text-black mb-2">{status}</h2>
+        <p className="text-black/70">Please wait while we set up your interview</p>
         
         <div className="flex justify-center gap-2 mt-6">
-          <div className="w-3 h-3 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-          <div className="w-3 h-3 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-          <div className="w-3 h-3 bg-emerald-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+          <div className="w-3 h-3 bg-teal-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+          <div className="w-3 h-3 bg-teal-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+          <div className="w-3 h-3 bg-teal-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
         </div>
       </div>
     </div>
@@ -1371,18 +1371,18 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
-              <span className="text-white/90 font-medium text-sm">LIVE</span>
+              <span className="text-black/90 font-medium text-sm">LIVE</span>
             </div>
             <div className="h-4 w-px bg-white/20" />
-            <span className="text-white/60 text-sm">AI Interview Session</span>
+            <span className="text-black/60 text-sm">AI Interview Session</span>
           </div>
           
           <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-lg">
-            <span className="text-emerald-400 font-semibold text-sm">Q{questionIndex + 1}</span>
-            <span className="text-white/40 text-sm">/</span>
-            <span className="text-white/60 text-sm">{totalQuestions}</span>
+            <span className="text-teal-400 font-semibold text-sm">Q{questionIndex + 1}</span>
+            <span className="text-black/40 text-sm">/</span>
+            <span className="text-black/60 text-sm">{totalQuestions}</span>
             <div className="h-3 w-px bg-white/20 mx-1" />
-            <span className="text-white/50 text-xs capitalize">{currentRound}</span>
+            <span className="text-black/50 text-xs capitalize">{currentRound}</span>
           </div>
           
           <button
@@ -1421,8 +1421,8 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                 <div className={`relative ${isAISpeaking ? "" : ""}`}>
                   {isAISpeaking && (
                     <>
-                      <div className="absolute inset-0 bg-emerald-500/20 rounded-full blur-3xl animate-pulse scale-150" />
-                      <div className="absolute -inset-8 bg-emerald-500/10 rounded-full animate-ping" />
+                      <div className="absolute inset-0 bg-teal-500/20 rounded-full blur-3xl animate-pulse scale-150" />
+                      <div className="absolute -inset-8 bg-teal-500/10 rounded-full animate-ping" />
                     </>
                   )}
                   <img 
@@ -1438,12 +1438,12 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                 <div className="bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg flex items-center gap-2">
                   {isAISpeaking && (
                     <div className="flex items-center gap-0.5">
-                      <div className="w-1 h-3 bg-emerald-400 rounded-full animate-sound-wave" />
-                      <div className="w-1 h-4 bg-emerald-400 rounded-full animate-sound-wave animation-delay-100" />
-                      <div className="w-1 h-3 bg-emerald-400 rounded-full animate-sound-wave animation-delay-200" />
+                      <div className="w-1 h-3 bg-teal-400 rounded-full animate-sound-wave" />
+                      <div className="w-1 h-4 bg-teal-400 rounded-full animate-sound-wave animation-delay-100" />
+                      <div className="w-1 h-3 bg-teal-400 rounded-full animate-sound-wave animation-delay-200" />
                     </div>
                   )}
-                  <span className="text-white text-sm font-medium">AI Interviewer</span>
+                  <span className="text-black text-sm font-medium">AI Interviewer</span>
                 </div>
               </div>
             </div>
@@ -1463,12 +1463,12 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                 <div className="bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg flex items-center gap-2">
                   {isListening && (
                     <div className="flex items-center gap-0.5">
-                      <div className="w-1 h-3 bg-blue-400 rounded-full animate-sound-wave" />
-                      <div className="w-1 h-4 bg-blue-400 rounded-full animate-sound-wave animation-delay-100" />
-                      <div className="w-1 h-3 bg-blue-400 rounded-full animate-sound-wave animation-delay-200" />
+                      <div className="w-1 h-3 bg-teal-400 rounded-full animate-sound-wave" />
+                      <div className="w-1 h-4 bg-teal-400 rounded-full animate-sound-wave animation-delay-100" />
+                      <div className="w-1 h-3 bg-teal-400 rounded-full animate-sound-wave animation-delay-200" />
                     </div>
                   )}
-                  <span className="text-white text-sm font-medium">{interviewData.candidate_name}</span>
+                  <span className="text-black text-sm font-medium">{interviewData.candidate_name}</span>
                 </div>
               </div>
 
@@ -1476,7 +1476,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
               {isListening && (
                 <div className="absolute top-4 right-4 flex items-center gap-2 bg-red-500/90 px-3 py-1.5 rounded-lg">
                   <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
-                  <span className="text-white text-xs font-medium">REC</span>
+                  <span className="text-black text-xs font-medium">REC</span>
                 </div>
               )}
             </div>
@@ -1498,8 +1498,8 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                   title={`Waiting: ${!awaitingAnswer}, AI Speaking: ${isAISpeaking}, Processing: ${isProcessing}`}
                   className={`flex items-center gap-3 px-8 py-3 rounded-xl font-semibold transition-all ${
                     awaitingAnswer && !isAISpeaking && !isProcessing && speechSupported
-                      ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-500/30"
-                      : "bg-white/10 text-white/40 cursor-not-allowed"
+                      ? "bg-teal-500 text-black hover:bg-teal-600 shadow-lg shadow-teal-500/30"
+                      : "bg-white/10 text-black/40 cursor-not-allowed"
                   }`}
                 >
                   <Mic className="w-5 h-5" />
@@ -1508,7 +1508,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
               ) : (
                 <button
                   onClick={handleStopSpeaking}
-                  className="flex items-center gap-3 px-8 py-3 rounded-xl font-semibold bg-red-500 text-white hover:bg-red-600 shadow-lg shadow-red-500/30 transition-all"
+                  className="flex items-center gap-3 px-8 py-3 rounded-xl font-semibold bg-red-500 text-black hover:bg-red-600 shadow-lg shadow-red-500/30 transition-all"
                 >
                   <Square className="w-5 h-5" />
                   Stop & Submit
@@ -1516,7 +1516,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
               )}
               
               {/* Status indicator */}
-              <div className="text-white/50 text-sm">
+              <div className="text-black/50 text-sm">
                 {isProcessing && (
                   <span className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -1524,7 +1524,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                   </span>
                 )}
                 {isAISpeaking && (
-                  <span className="flex items-center gap-2 text-emerald-400">
+                  <span className="flex items-center gap-2 text-teal-400">
                     <Volume2 className="w-4 h-4" />
                     AI Speaking...
                   </span>
@@ -1537,10 +1537,10 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
             
             {/* Live transcript while speaking */}
             {(isListening || isTranscribing) && (transcript || interimTranscript) && (
-              <div className="mt-4 bg-blue-900/50 border border-blue-400/30 rounded-xl p-4">
-                <p className="text-white text-sm font-semibold">
+              <div className="mt-4 bg-blue-900/50 border border-teal-400/30 rounded-xl p-4">
+                <p className="text-black text-sm font-semibold">
                   {transcript} <span className="text-gray-200">{interimTranscript}</span>
-                  <span className="animate-pulse text-blue-300">|</span>
+                  <span className="animate-pulse text-teal-300">|</span>
                 </p>
               </div>
             )}
@@ -1551,8 +1551,8 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
         <div className="w-80 bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-white/10 flex flex-col flex-shrink-0 overflow-hidden">
           {/* Sidebar Header */}
           <div className="px-4 py-3 border-b border-white/10 flex-shrink-0">
-            <h3 className="text-white font-semibold text-base">Transcript</h3>
-            <p className="text-white/50 text-xs mt-0.5">Real-time conversation</p>
+            <h3 className="text-black font-semibold text-base">Transcript</h3>
+            <p className="text-black/50 text-xs mt-0.5">Real-time conversation</p>
           </div>
 
           {/* Transcript Content */}
@@ -1563,9 +1563,9 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
             {transcripts.length === 0 && !streamingText && (
               <div className="text-center py-8">
                 <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Volume2 className="w-6 h-6 text-white/30" />
+                  <Volume2 className="w-6 h-6 text-black/30" />
                 </div>
-                <p className="text-white/40 text-sm">Conversation will appear here...</p>
+                <p className="text-black/40 text-sm">Conversation will appear here...</p>
               </div>
             )}
             
@@ -1575,23 +1575,23 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
                 <div className="flex items-center gap-2">
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${
                     entry.speaker === "ai" 
-                      ? "bg-emerald-500/30" 
-                      : "bg-blue-500/30"
+                      ? "bg-teal-500/30" 
+                      : "bg-teal-500/30"
                   }`}>
                     {entry.speaker === "ai" ? (
                       <img src="/ai_orb.png" alt="" className="w-3 h-3" />
                     ) : (
-                      <span className="text-[8px] text-blue-200 font-bold">
+                      <span className="text-[8px] text-teal-200 font-bold">
                         {interviewData.candidate_name.split(' ').map(n => n[0]).join('')}
                       </span>
                     )}
                   </div>
                   <span className={`text-xs font-semibold ${
-                    entry.speaker === "ai" ? "text-emerald-300" : "text-blue-300"
+                    entry.speaker === "ai" ? "text-teal-300" : "text-teal-300"
                   }`}>
                     {entry.speaker === "ai" ? "AI Interviewer" : interviewData.candidate_name}
                   </span>
-                  <span className="text-white/40 text-[10px]">{formatTime(entry.timestamp)}</span>
+                  <span className="text-black/40 text-[10px]">{formatTime(entry.timestamp)}</span>
                 </div>
                 <p className={`text-sm leading-relaxed pl-7 ${
                   entry.speaker === "ai" ? "text-gray-100" : "text-gray-100"
@@ -1605,19 +1605,19 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
             {(isAISpeaking && streamingText) && (
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded-full bg-emerald-500/30 flex items-center justify-center flex-shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-teal-500/30 flex items-center justify-center flex-shrink-0">
                     <img src="/ai_orb.png" alt="" className="w-3 h-3" />
                   </div>
-                  <span className="text-xs font-semibold text-emerald-300">AI Interviewer</span>
+                  <span className="text-xs font-semibold text-teal-300">AI Interviewer</span>
                   <div className="flex items-center gap-0.5">
-                    <div className="w-1 h-2 bg-emerald-400 rounded-full animate-sound-wave" />
-                    <div className="w-1 h-3 bg-emerald-400 rounded-full animate-sound-wave animation-delay-100" />
-                    <div className="w-1 h-2 bg-emerald-400 rounded-full animate-sound-wave animation-delay-200" />
+                    <div className="w-1 h-2 bg-teal-400 rounded-full animate-sound-wave" />
+                    <div className="w-1 h-3 bg-teal-400 rounded-full animate-sound-wave animation-delay-100" />
+                    <div className="w-1 h-2 bg-teal-400 rounded-full animate-sound-wave animation-delay-200" />
                   </div>
                 </div>
                 <p className="text-sm leading-relaxed pl-7 text-gray-100">
                   {streamingText}
-                  <span className="animate-pulse text-emerald-400 ml-0.5">|</span>
+                  <span className="animate-pulse text-teal-400 ml-0.5">|</span>
                 </p>
               </div>
             )}
@@ -1647,12 +1647,12 @@ function CompletedScreen({ report, candidateName, wasEnded }: CompletedScreenPro
     <div className="min-h-screen bg-gradient-main flex items-center justify-center p-6">
       <div className="glass-card max-w-2xl w-full p-8 text-center">
         <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${
-          wasEnded ? "bg-yellow-500/20" : "bg-emerald-500/20"
+          wasEnded ? "bg-yellow-500/20" : "bg-teal-500/20"
         }`}>
           {wasEnded ? (
             <LogOut className="w-10 h-10 text-yellow-500" />
           ) : (
-            <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+            <CheckCircle2 className="w-10 h-10 text-teal-500" />
           )}
         </div>
 
@@ -1667,10 +1667,10 @@ function CompletedScreen({ report, candidateName, wasEnded }: CompletedScreenPro
         </p>
 
         {/* Success message - no scores shown to candidates */}
-        <div className="bg-emerald-500/10 rounded-xl p-6 mb-8 text-left">
+        <div className="bg-teal-500/10 rounded-xl p-6 mb-8 text-left">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 bg-emerald-500/20 rounded-full flex items-center justify-center flex-shrink-0">
-              <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+            <div className="w-12 h-12 bg-teal-500/20 rounded-full flex items-center justify-center flex-shrink-0">
+              <CheckCircle2 className="w-6 h-6 text-teal-500" />
             </div>
             <div>
               <h3 className="text-lg font-semibold text-card-foreground mb-2">
@@ -1695,7 +1695,7 @@ function CompletedScreen({ report, candidateName, wasEnded }: CompletedScreenPro
 
         <button
           onClick={() => navigate("/candidate")}
-          className="w-full py-4 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-600 transition-colors"
+          className="w-full py-4 rounded-xl bg-teal-500 text-black font-semibold hover:bg-teal-600 transition-colors"
         >
           Return to Dashboard
         </button>
@@ -1756,7 +1756,7 @@ export default function CandidateInterview() {
           <div className="flex gap-4">
             <button
               onClick={() => setError(null)}
-              className="flex-1 py-3 rounded-xl bg-emerald-500/10 text-emerald-600 font-medium hover:bg-emerald-500/20 transition-colors flex items-center justify-center gap-2"
+              className="flex-1 py-3 rounded-xl bg-teal-500/10 text-teal-600 font-medium hover:bg-teal-500/20 transition-colors flex items-center justify-center gap-2"
             >
               <RefreshCw className="w-4 h-4" />
               Try Again

@@ -169,7 +169,7 @@ const AIInterview = () => {
   // Helper functions
   const getPerformanceBadge = (level: string) => {
     const lower = level.toLowerCase();
-    if (lower === "excellent") return { class: "bg-emerald-100 text-emerald-700 border-emerald-300", icon: Star };
+    if (lower === "excellent") return { class: "bg-teal-100 text-teal-700 border-teal-300", icon: Star };
     if (lower === "good") return { class: "bg-teal-100 text-teal-700 border-teal-300", icon: ThumbsUp };
     if (lower === "average") return { class: "bg-amber-100 text-amber-700 border-amber-300", icon: Minus };
     if (lower === "needs_improvement") return { class: "bg-orange-100 text-orange-700 border-orange-300", icon: TrendingDown };
@@ -178,7 +178,7 @@ const AIInterview = () => {
 
   const getRecommendationBadge = (rec: string) => {
     const lower = rec.toLowerCase();
-    if (lower === "strong_yes") return { class: "bg-emerald-100 text-emerald-700", label: "Strong Yes", icon: ThumbsUp };
+    if (lower === "strong_yes") return { class: "bg-teal-100 text-teal-700", label: "Strong Yes", icon: ThumbsUp };
     if (lower === "yes") return { class: "bg-teal-100 text-teal-700", label: "Yes", icon: ThumbsUp };
     if (lower === "maybe") return { class: "bg-amber-100 text-amber-700", label: "Maybe", icon: Minus };
     if (lower === "no") return { class: "bg-orange-100 text-orange-700", label: "No", icon: ThumbsDown };
@@ -186,13 +186,13 @@ const AIInterview = () => {
   };
 
   const getScoreColor = (percentage: number) => {
-    if (percentage >= 70) return "text-emerald-600";
+    if (percentage >= 70) return "text-teal-600";
     if (percentage >= 50) return "text-amber-600";
     return "text-red-500";
   };
 
   const getScoreBgColor = (percentage: number) => {
-    if (percentage >= 70) return "bg-emerald-500";
+    if (percentage >= 70) return "bg-teal-500";
     if (percentage >= 50) return "bg-amber-500";
     return "bg-red-500";
   };
@@ -200,7 +200,7 @@ const AIInterview = () => {
   const getSecurityBadge = (riskLevel: string | null, score: number | null) => {
     if (!riskLevel) return { class: "bg-gray-100 text-gray-500", label: "N/A", icon: Shield };
     const lower = riskLevel.toLowerCase();
-    if (lower === "secure") return { class: "bg-emerald-100 text-emerald-700", label: `${score?.toFixed(0)}%`, icon: Shield };
+    if (lower === "secure") return { class: "bg-teal-100 text-teal-700", label: `${score?.toFixed(0)}%`, icon: Shield };
     if (lower === "mild") return { class: "bg-teal-100 text-teal-700", label: `${score?.toFixed(0)}%`, icon: Shield };
     if (lower === "suspicious") return { class: "bg-amber-100 text-amber-700", label: `${score?.toFixed(0)}%`, icon: ShieldAlert };
     return { class: "bg-red-100 text-red-700", label: `${score?.toFixed(0)}%`, icon: ShieldAlert };
@@ -237,7 +237,7 @@ const AIInterview = () => {
   // Custom header
   const customHeader = (
     <div className="flex items-center justify-between">
-      <h1 className="text-2xl font-semibold text-white">AI Interview</h1>
+      <h1 className="text-2xl font-semibold text-black">AI Interview</h1>
       
       <div className="flex items-center gap-3">
         <div className="relative">
@@ -248,7 +248,7 @@ const AIInterview = () => {
               setResults(null);
             }}
             disabled={loadingJobs}
-            className="w-56 pl-3 pr-8 py-2 text-sm bg-white/10 backdrop-blur border border-white/20 rounded-md text-white font-medium appearance-none cursor-pointer hover:bg-white/15 hover:border-white/30 focus:outline-none focus:ring-1 focus:ring-white/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-56 pl-3 pr-8 py-2 text-sm bg-white/10 backdrop-blur border border-white/20 rounded-md text-black font-medium appearance-none cursor-pointer hover:bg-white/15 hover:border-white/30 focus:outline-none focus:ring-1 focus:ring-white/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <option value="" className="text-gray-800">
               {loadingJobs ? "Loading..." : "Select a job..."}
@@ -259,7 +259,7 @@ const AIInterview = () => {
               </option>
             ))}
           </select>
-          <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60 pointer-events-none" />
+          <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/60 pointer-events-none" />
         </div>
       </div>
     </div>
@@ -271,8 +271,8 @@ const AIInterview = () => {
         {/* Empty State */}
         {!selectedJobId && !isLoading && (
           <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-20 h-20 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-2xl flex items-center justify-center mb-6">
-              <Brain className="w-10 h-10 text-emerald-600" />
+            <div className="w-20 h-20 bg-gradient-to-br from-teal-100 to-teal-100 rounded-2xl flex items-center justify-center mb-6">
+              <Brain className="w-10 h-10 text-teal-600" />
             </div>
             <h2 className="text-xl font-semibold text-gray-800 mb-2">View AI Interview Results</h2>
             <p className="text-gray-500 text-center max-w-md">
@@ -284,7 +284,7 @@ const AIInterview = () => {
         {/* Loading State */}
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="w-12 h-12 text-emerald-500 animate-spin mb-4" />
+            <Loader2 className="w-12 h-12 text-teal-500 animate-spin mb-4" />
             <p className="text-gray-500">Loading interview results...</p>
           </div>
         )}
@@ -296,8 +296,8 @@ const AIInterview = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <GlassCard className="p-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
-                    <CheckCircle className="w-6 h-6 text-emerald-600" />
+                  <div className="w-12 h-12 bg-teal-100 rounded-xl flex items-center justify-center">
+                    <CheckCircle className="w-6 h-6 text-teal-600" />
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Completed</p>
@@ -334,10 +334,10 @@ const AIInterview = () => {
             {/* Completed Interviews Table */}
             {results.completed_interviews.length > 0 && (
               <GlassCard className="p-0 overflow-hidden">
-                <div className="px-6 py-4 bg-gradient-to-r from-emerald-50 to-white border-b border-gray-100">
+                <div className="px-6 py-4 bg-gradient-to-r from-teal-50 to-white border-b border-gray-100">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
-                      <Award className="w-5 h-5 text-emerald-600" />
+                    <div className="w-10 h-10 bg-teal-100 rounded-xl flex items-center justify-center">
+                      <Award className="w-5 h-5 text-teal-600" />
                     </div>
                     <div>
                       <h2 className="font-semibold text-gray-900">Completed Interviews</h2>
@@ -371,7 +371,7 @@ const AIInterview = () => {
                         <tr key={interview.interview_id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                           <td className="py-4 px-6">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-full flex items-center justify-center text-white font-medium">
+                              <div className="w-10 h-10 bg-gradient-to-br from-teal-400 to-teal-500 rounded-full flex items-center justify-center text-black font-medium">
                                 {interview.candidate_name.charAt(0).toUpperCase()}
                               </div>
                               <div>
@@ -379,7 +379,7 @@ const AIInterview = () => {
                                 <p className="text-sm text-gray-500">{interview.candidate_email}</p>
                               </div>
                               {!interview.reviewed_by_recruiter && (
-                                <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded-full">New</span>
+                                <span className="px-2 py-0.5 bg-teal-100 text-teal-700 text-xs rounded-full">New</span>
                               )}
                             </div>
                           </td>
@@ -429,7 +429,7 @@ const AIInterview = () => {
                           <td className="py-4 px-6 text-center">
                             <button
                               onClick={() => handleViewDetails(interview.interview_id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors text-sm font-medium"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg hover:bg-teal-100 transition-colors text-sm font-medium"
                             >
                               <Eye className="w-4 h-4" />
                               View Details
@@ -462,7 +462,7 @@ const AIInterview = () => {
                   {results.pending_interviews.map((interview) => (
                     <div key={interview.interview_id} className="px-6 py-4 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center text-white font-medium">
+                        <div className="w-10 h-10 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center text-black font-medium">
                           {interview.candidate_name.charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -505,14 +505,14 @@ const AIInterview = () => {
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
               {/* Modal Header */}
-              <div className="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-teal-600 to-teal-600 text-black flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
                     <UserCheck className="w-6 h-6" />
                   </div>
                   <div>
                     <h2 className="text-xl font-semibold">{selectedResult.candidate.name}</h2>
-                    <p className="text-emerald-100 text-sm">{selectedResult.job.title}</p>
+                    <p className="text-teal-100 text-sm">{selectedResult.job.title}</p>
                   </div>
                 </div>
                 <button
@@ -526,9 +526,9 @@ const AIInterview = () => {
               {/* Modal Content */}
               <div className="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
                 {/* Executive Summary */}
-                <div className="mb-6 p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl border border-emerald-100">
+                <div className="mb-6 p-4 bg-gradient-to-r from-teal-50 to-teal-50 rounded-xl border border-teal-100">
                   <div className="flex items-start gap-3">
-                    <Sparkles className="w-5 h-5 text-emerald-600 mt-0.5" />
+                    <Sparkles className="w-5 h-5 text-teal-600 mt-0.5" />
                     <div>
                       <h3 className="font-semibold text-gray-900 mb-1">Executive Summary</h3>
                       <p className="text-gray-700">{selectedResult.recommendation.executive_summary}</p>
@@ -547,7 +547,7 @@ const AIInterview = () => {
                       {selectedResult.scores.total_score}/{selectedResult.scores.max_score} points
                     </p>
                   </div>
-                  <div className="p-4 bg-blue-50 rounded-xl text-center">
+                  <div className="p-4 bg-teal-50 rounded-xl text-center">
                     <p className="text-sm text-gray-500 mb-1">Technical Round</p>
                     <p className={`text-3xl font-bold ${getScoreColor(selectedResult.technical_round.percentage)}`}>
                       {selectedResult.technical_round.percentage}%
@@ -589,14 +589,14 @@ const AIInterview = () => {
 
                 {/* Strengths & Improvements */}
                 <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="p-4 bg-emerald-50 rounded-xl">
-                    <h3 className="font-semibold text-emerald-800 mb-3 flex items-center gap-2">
+                  <div className="p-4 bg-teal-50 rounded-xl">
+                    <h3 className="font-semibold text-teal-800 mb-3 flex items-center gap-2">
                       <ThumbsUp className="w-4 h-4" />
                       Strengths
                     </h3>
                     <ul className="space-y-2">
                       {selectedResult.analysis.overall_strengths.map((strength, idx) => (
-                        <li key={idx} className="text-sm text-emerald-700 flex items-start gap-2">
+                        <li key={idx} className="text-sm text-teal-700 flex items-start gap-2">
                           <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                           {strength}
                         </li>
@@ -628,7 +628,7 @@ const AIInterview = () => {
                     </h3>
                     <div className="flex flex-wrap gap-2">
                       {selectedResult.analysis.technical_skills_demonstrated.map((skill, idx) => (
-                        <span key={idx} className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
+                        <span key={idx} className="px-3 py-1 bg-teal-100 text-teal-700 rounded-full text-sm">
                           {skill}
                         </span>
                       ))}
@@ -675,7 +675,7 @@ const AIInterview = () => {
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex items-center gap-2">
                             <span className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-bold ${
-                              qe.round === 'technical' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'
+                              qe.round === 'technical' ? 'bg-teal-100 text-teal-700' : 'bg-purple-100 text-purple-700'
                             }`}>
                               Q{qe.question_number}
                             </span>
@@ -692,14 +692,14 @@ const AIInterview = () => {
                           <p className="text-sm text-gray-500 mb-1">Candidate's Answer:</p>
                           <p className="text-sm text-gray-700">{qe.answer}</p>
                         </div>
-                        <div className="p-3 bg-emerald-50 rounded-lg">
+                        <div className="p-3 bg-teal-50 rounded-lg">
                           <p className="text-sm text-gray-500 mb-1">Feedback:</p>
                           <p className="text-sm text-gray-700">{qe.feedback}</p>
                         </div>
                         {qe.keywords_matched && qe.keywords_matched.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1">
                             {qe.keywords_matched.map((kw, idx) => (
-                              <span key={idx} className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-xs">
+                              <span key={idx} className="px-2 py-0.5 bg-teal-100 text-teal-700 rounded text-xs">
                                 {kw}
                               </span>
                             ))}
@@ -717,12 +717,12 @@ const AIInterview = () => {
                     value={recruiterNotes}
                     onChange={(e) => setRecruiterNotes(e.target.value)}
                     placeholder="Add your notes about this candidate..."
-                    className="w-full h-24 p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full h-24 p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
                   <button
                     onClick={handleSaveNotes}
                     disabled={savingNotes}
-                    className="mt-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+                    className="mt-2 px-4 py-2 bg-teal-600 text-black rounded-lg hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2"
                   >
                     {savingNotes ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                     Save Notes
@@ -737,7 +737,7 @@ const AIInterview = () => {
         {loadingDetail && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
             <div className="bg-white rounded-xl p-8 flex flex-col items-center">
-              <Loader2 className="w-10 h-10 text-emerald-500 animate-spin mb-4" />
+              <Loader2 className="w-10 h-10 text-teal-500 animate-spin mb-4" />
               <p className="text-gray-600">Loading interview details...</p>
             </div>
           </div>
@@ -747,7 +747,7 @@ const AIInterview = () => {
         {loadingSecurity && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
             <div className="bg-white rounded-xl p-8 flex flex-col items-center">
-              <Loader2 className="w-10 h-10 text-blue-500 animate-spin mb-4" />
+              <Loader2 className="w-10 h-10 text-teal-500 animate-spin mb-4" />
               <p className="text-gray-600">Loading security report...</p>
             </div>
           </div>
@@ -758,14 +758,14 @@ const AIInterview = () => {
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
               {/* Modal Header */}
-              <div className="px-6 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-teal-600 to-indigo-600 text-black flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
                     <Shield className="w-6 h-6" />
                   </div>
                   <div>
                     <h2 className="text-xl font-semibold">Security Report</h2>
-                    <p className="text-blue-100 text-sm">{securityReport.candidate.name} • {securityReport.job.title}</p>
+                    <p className="text-teal-100 text-sm">{securityReport.candidate.name} • {securityReport.job.title}</p>
                   </div>
                 </div>
                 <button
@@ -779,7 +779,7 @@ const AIInterview = () => {
               {/* Modal Content */}
               <div className="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
                 {/* Security Score Overview */}
-                <div className="mb-6 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
+                <div className="mb-6 p-6 bg-gradient-to-r from-teal-50 to-indigo-50 rounded-xl border border-teal-100">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 mb-1">Overall Security Score</h3>
@@ -787,7 +787,7 @@ const AIInterview = () => {
                     </div>
                     <div className="text-right">
                       <span className={`text-4xl font-bold ${
-                        securityReport.security_score >= 80 ? "text-emerald-600" :
+                        securityReport.security_score >= 80 ? "text-teal-600" :
                         securityReport.security_score >= 60 ? "text-teal-600" :
                         securityReport.security_score >= 40 ? "text-amber-600" :
                         "text-red-600"
@@ -795,7 +795,7 @@ const AIInterview = () => {
                         {securityReport.security_score.toFixed(0)}%
                       </span>
                       <span className={`block mt-1 px-3 py-1 rounded-full text-sm font-medium ${
-                        securityReport.risk_level === "SECURE" ? "bg-emerald-100 text-emerald-700" :
+                        securityReport.risk_level === "SECURE" ? "bg-teal-100 text-teal-700" :
                         securityReport.risk_level === "MILD" ? "bg-teal-100 text-teal-700" :
                         securityReport.risk_level === "SUSPICIOUS" ? "bg-amber-100 text-amber-700" :
                         "bg-red-100 text-red-700"
@@ -816,7 +816,7 @@ const AIInterview = () => {
                     <p className={`text-2xl font-bold ${
                       securityReport.metrics.looking_away_percent > 10 ? "text-red-600" :
                       securityReport.metrics.looking_away_percent > 5 ? "text-amber-600" :
-                      "text-emerald-600"
+                      "text-teal-600"
                     }`}>
                       {securityReport.metrics.looking_away_percent.toFixed(1)}%
                     </p>
@@ -830,7 +830,7 @@ const AIInterview = () => {
                     <p className={`text-2xl font-bold ${
                       securityReport.metrics.no_face_percent > 10 ? "text-red-600" :
                       securityReport.metrics.no_face_percent > 5 ? "text-amber-600" :
-                      "text-emerald-600"
+                      "text-teal-600"
                     }`}>
                       {securityReport.metrics.no_face_percent.toFixed(1)}%
                     </p>
@@ -844,7 +844,7 @@ const AIInterview = () => {
                     <p className={`text-2xl font-bold ${
                       securityReport.metrics.tab_hidden_percent > 10 ? "text-red-600" :
                       securityReport.metrics.tab_hidden_percent > 5 ? "text-amber-600" :
-                      "text-emerald-600"
+                      "text-teal-600"
                     }`}>
                       {securityReport.metrics.tab_hidden_percent.toFixed(1)}%
                     </p>
@@ -926,7 +926,7 @@ const AIInterview = () => {
                                 href={`http://127.0.0.1:8000${event.image_url}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex-shrink-0 w-16 h-12 bg-white rounded overflow-hidden border border-gray-200 hover:border-blue-400 transition-colors"
+                                className="flex-shrink-0 w-16 h-12 bg-white rounded overflow-hidden border border-gray-200 hover:border-teal-400 transition-colors"
                               >
                                 <img 
                                   src={`http://127.0.0.1:8000${event.image_url}`}
@@ -945,7 +945,7 @@ const AIInterview = () => {
                 {/* No Events */}
                 {securityReport.timeline.length === 0 && (
                   <div className="text-center py-8">
-                    <Shield className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
+                    <Shield className="w-12 h-12 text-teal-500 mx-auto mb-3" />
                     <h4 className="font-semibold text-gray-900">No Proctoring Events</h4>
                     <p className="text-gray-500">No suspicious activity was detected during this interview.</p>
                   </div>

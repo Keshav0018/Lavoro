@@ -86,7 +86,7 @@ export default function ApplyTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
+        <Loader2 className="w-8 h-8 text-teal-600 animate-spin" />
       </div>
     );
   }
@@ -95,8 +95,8 @@ export default function ApplyTab() {
     <div>
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-2">Find Your Next Role</h1>
-        <p className="text-white/70">Browse and apply to jobs that match your skills</p>
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Find Your Next Role</h1>
+        <p className="text-gray-500">Browse and apply to jobs that match your skills</p>
       </div>
 
       {/* Search Bar */}
@@ -107,7 +107,7 @@ export default function ApplyTab() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by job title, company, or skill..."
-          className="w-full bg-white/90 backdrop-blur-md border border-emerald-200/50 rounded-xl py-4 pl-12 pr-4 text-card-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all"
+          className="w-full bg-white border border-gray-200 rounded-xl py-4 pl-12 pr-4 text-card-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all"
         />
       </div>
 
@@ -126,22 +126,22 @@ export default function ApplyTab() {
               <div 
                 key={job.id} 
                 onClick={() => handleCardClick(job)}
-                className="bg-white/70 backdrop-blur-xl rounded-2xl p-6 cursor-pointer hover:shadow-2xl hover:shadow-emerald-500/10 hover:-translate-y-1 transition-all duration-300 border border-white/50 group relative overflow-hidden"
+                className="bg-white rounded-2xl p-6 cursor-pointer hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border border-gray-200 group relative overflow-hidden"
               >
                 {/* Glassmorphism gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-br from-white/80 via-white/40 to-emerald-50/30 pointer-events-none"></div>
-                <div className="absolute -top-24 -right-24 w-48 h-48 bg-emerald-200/20 rounded-full blur-3xl pointer-events-none group-hover:bg-emerald-300/30 transition-colors"></div>
+                <div className="absolute inset-0 bg-gradient-to-br from-white via-white to-teal-50/30 pointer-events-none"></div>
+                <div className="absolute -top-24 -right-24 w-48 h-48 bg-teal-100/20 rounded-full blur-3xl pointer-events-none group-hover:bg-teal-200/30 transition-colors"></div>
                 
                 {/* Content */}
                 <div className="relative z-10">
                   {/* Header */}
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-start gap-3">
-                      <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/30">
-                        <Building className="w-6 h-6 text-white" />
+                      <div className="w-12 h-12 bg-gradient-to-br from-teal-500 to-teal-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-teal-500/30">
+                        <Building className="w-6 h-6 text-black" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-lg font-bold text-gray-900 group-hover:text-emerald-600 transition-colors line-clamp-1">
+                        <h3 className="text-lg font-bold text-gray-900 group-hover:text-teal-600 transition-colors line-clamp-1">
                           {job.title}
                         </h3>
                         <p className="text-sm text-gray-500 font-medium">{job.role_level} Position</p>
@@ -187,7 +187,7 @@ export default function ApplyTab() {
                       {coreSkills.slice(0, 4).map((skill, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-1 bg-emerald-50/80 backdrop-blur-sm text-emerald-700 rounded-md text-xs font-medium border border-emerald-200/50"
+                          className="px-2.5 py-1 bg-teal-50 text-teal-700 rounded-md text-xs font-medium border border-teal-200/50"
                         >
                           {skill.length > 12 ? skill.substring(0, 12) + "..." : skill}
                         </span>
@@ -203,14 +203,14 @@ export default function ApplyTab() {
                   {/* Footer */}
                   <div className="flex items-center justify-between pt-4 border-t border-gray-200/50">
                     {hasApplied ? (
-                      <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
+                      <div className="flex items-center gap-2 text-teal-600 font-semibold text-sm">
                         <CheckCircle className="w-4 h-4" />
                         Applied
                       </div>
                     ) : (
                       <span className="text-sm text-gray-500">Click to view details</span>
                     )}
-                    <div className="flex items-center gap-1.5 text-emerald-600 font-semibold text-sm group-hover:gap-2.5 transition-all">
+                    <div className="flex items-center gap-1.5 text-teal-600 font-semibold text-sm group-hover:gap-2.5 transition-all">
                       View Job
                       <ArrowRight className="w-4 h-4" />
                     </div>

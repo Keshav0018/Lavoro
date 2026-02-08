@@ -10,6 +10,7 @@ import {
   startCodeReviewInterview,
   submitCodeReviewAnswer,
   textToSpeech,
+  endCodingSession,
   CodingSession,
   CodingQuestion,
   CodeExecutionResult,
@@ -56,7 +57,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
       // Request audio
       const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       setMicPermission("granted");
-      
+
       // Setup audio analyzer for mic level
       audioContextRef.current = new AudioContext();
       const source = audioContextRef.current.createMediaStreamSource(audioStream);
@@ -105,7 +106,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
       };
       checkLevel();
     }
-    
+
     return () => {
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
@@ -115,7 +116,7 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
 
   useEffect(() => {
     requestPermissions();
-    
+
     return () => {
       streamRef.current?.getTracks().forEach(track => track.stop());
       audioContextRef.current?.close();
@@ -157,15 +158,15 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
             </div>
             <div className="flex items-center gap-2">
               {videoPermission === "granted" ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                <CheckCircle2 className="w-5 h-5 text-teal-500" />
               ) : videoPermission === "denied" ? (
                 <AlertCircle className="w-5 h-5 text-red-500" />
               ) : (
                 <Loader2 className="w-5 h-5 text-muted-foreground animate-spin" />
               )}
               <span className="text-sm text-card-foreground">
-                {videoPermission === "granted" ? "Camera connected" : 
-                 videoPermission === "denied" ? "Camera access denied" : "Checking camera..."}
+                {videoPermission === "granted" ? "Camera connected" :
+                  videoPermission === "denied" ? "Camera access denied" : "Checking camera..."}
               </span>
             </div>
           </div>
@@ -173,31 +174,29 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
           {/* Microphone Test */}
           <div className="space-y-4">
             <div className="aspect-video bg-black/10 rounded-xl flex flex-col items-center justify-center p-6">
-              <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-4 transition-all ${
-                isTestingMic ? "bg-emerald-500/20 animate-pulse" : "bg-muted/50"
-              }`}>
+              <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-4 transition-all ${isTestingMic ? "bg-teal-500/20 animate-pulse" : "bg-muted/50"
+                }`}>
                 {micPermission === "granted" ? (
-                  <Mic className={`w-10 h-10 ${isTestingMic ? "text-emerald-500" : "text-muted-foreground"}`} />
+                  <Mic className={`w-10 h-10 ${isTestingMic ? "text-teal-500" : "text-muted-foreground"}`} />
                 ) : (
                   <MicOff className="w-10 h-10 text-muted-foreground" />
                 )}
               </div>
-              
+
               <div className="w-full h-3 bg-muted/30 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all duration-100"
+                <div
+                  className="h-full bg-gradient-to-r from-teal-400 to-teal-600 rounded-full transition-all duration-100"
                   style={{ width: `${micLevel}%` }}
                 />
               </div>
-              
+
               {micPermission === "granted" && (
                 <button
                   onClick={testMicrophone}
-                  className={`mt-4 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isTestingMic 
-                      ? "bg-red-500/10 text-red-600 hover:bg-red-500/20"
-                      : "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
-                  }`}
+                  className={`mt-4 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${isTestingMic
+                    ? "bg-red-500/10 text-red-600 hover:bg-red-500/20"
+                    : "bg-teal-500/10 text-teal-600 hover:bg-teal-500/20"
+                    }`}
                 >
                   {isTestingMic ? "Stop Test" : "Test Microphone"}
                 </button>
@@ -205,15 +204,15 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
             </div>
             <div className="flex items-center gap-2">
               {micPermission === "granted" ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                <CheckCircle2 className="w-5 h-5 text-teal-500" />
               ) : micPermission === "denied" ? (
                 <AlertCircle className="w-5 h-5 text-red-500" />
               ) : (
                 <Loader2 className="w-5 h-5 text-muted-foreground animate-spin" />
               )}
               <span className="text-sm text-card-foreground">
-                {micPermission === "granted" ? "Microphone connected" : 
-                 micPermission === "denied" ? "Microphone access denied" : "Checking microphone..."}
+                {micPermission === "granted" ? "Microphone connected" :
+                  micPermission === "denied" ? "Microphone access denied" : "Checking microphone..."}
               </span>
             </div>
           </div>
@@ -236,11 +235,10 @@ function DeviceTest({ onComplete }: DeviceTestProps) {
         <button
           onClick={onComplete}
           disabled={!canProceed}
-          className={`w-full py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 transition-all ${
-            canProceed 
-              ? "bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg shadow-emerald-500/25" 
-              : "bg-muted text-muted-foreground cursor-not-allowed"
-          }`}
+          className={`w-full py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 transition-all ${canProceed
+            ? "bg-teal-500 text-black hover:bg-teal-600 shadow-lg shadow-teal-500/25"
+            : "bg-muted text-muted-foreground cursor-not-allowed"
+            }`}
         >
           Start Coding Round
           <ArrowRight className="w-5 h-5" />
@@ -257,7 +255,7 @@ export default function CodingRound() {
 
   // Phase: device-test -> coding
   const [codingPhase, setCodingPhase] = useState<CodingPhase>("device-test");
-  
+
   const [session, setSession] = useState<CodingSession | null>(null);
   const [currentQuestion, setCurrentQuestion] = useState<CodingQuestion | null>(null);
   const [code, setCode] = useState<string>("");
@@ -271,10 +269,10 @@ export default function CodingRound() {
   // AI Code Review Interview State
   const [aiInterviewPhase, setAIInterviewPhase] = useState<AIInterviewPhase>("idle");
   const [currentSubmissionId, setCurrentSubmissionId] = useState<number | null>(null);
-  const [aiTranscript, setAITranscript] = useState<Array<{speaker: "ai" | "candidate", text: string}>>([]);
+  const [aiTranscript, setAITranscript] = useState<Array<{ speaker: "ai" | "candidate", text: string }>>([]);
   const [isListening, setIsListening] = useState(false);
   const [currentTranscript, setCurrentTranscript] = useState("");
-  
+
   // Refs for STT
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
@@ -286,7 +284,7 @@ export default function CodingRound() {
   // ═══════════════════════════════════════════════════════════════════════════════
   // PROCTORING REFS
   // ═══════════════════════════════════════════════════════════════════════════════
-  
+
   // Tab/Window visibility refs
   const tabHiddenStartRef = useRef<number | null>(null);
   const tabSwitchCountRef = useRef(0);
@@ -294,7 +292,7 @@ export default function CodingRound() {
   const windowBlurCountRef = useRef(0);
   const lastBlurTimeRef = useRef<number | null>(null);
   const wasFullscreenRef = useRef(false);
-  
+
   // Face detection refs
   const faceDetectorRef = useRef<FaceDetector | null>(null);
   const faceLandmarkerRef = useRef<FaceLandmarker | null>(null);
@@ -436,11 +434,11 @@ fn main() {
       try {
         const sessionData = await startCodingSession(Number(jobId));
         setSession(sessionData);
-        
+
         // Set current question
         const question = sessionData.questions[sessionData.current_question_index];
         setCurrentQuestion(question);
-        
+
         // Set initial code template based on language
         const template = getCodeTemplate(language, question.function_name);
         setCode(template);
@@ -475,8 +473,8 @@ fn main() {
     const initCamera = async () => {
       try {
         console.log("🎥 Initializing camera for coding round...");
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-          video: true, 
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
           audio: false // Audio handled separately by STT
         });
         if (videoRef.current) {
@@ -514,7 +512,7 @@ fn main() {
         const vision = await FilesetResolver.forVisionTasks(
           "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
         );
-        
+
         faceDetectorRef.current = await FaceDetector.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
@@ -523,7 +521,7 @@ fn main() {
           runningMode: "VIDEO",
           minDetectionConfidence: 0.6,
         });
-        
+
         faceLandmarkerRef.current = await FaceLandmarker.createFromOptions(vision, {
           baseOptions: {
             modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
@@ -532,7 +530,7 @@ fn main() {
           runningMode: "VIDEO",
           numFaces: 1,
         });
-        
+
         console.log("🔍 Face detection initialized for coding round");
       } catch (err) {
         console.error("Failed to initialize face detection:", err);
@@ -557,15 +555,15 @@ fn main() {
     if (!session) return;
 
     const TAB_HIDDEN_THRESHOLD_MS = 2000;
-    
+
     const sendProctoringEvent = async (
-      eventType: string, 
+      eventType: string,
       riskLevel: "high" | "medium" | "low" | "none",
       metadata: Record<string, unknown>,
       imageBlob?: Blob | null
     ) => {
       const riskMap = { high: "0.15", medium: "0.08", low: "0.05", none: "0" };
-      
+
       try {
         const formData = new FormData();
         formData.append("interview_id", session.session_id);
@@ -573,11 +571,11 @@ fn main() {
         formData.append("timestamp", (Date.now() / 1000).toString());
         formData.append("risk_added", riskMap[riskLevel]);
         formData.append("metadata", JSON.stringify(metadata));
-        
+
         if (imageBlob) {
           formData.append("image", imageBlob, `${eventType}_${Date.now()}.jpg`);
         }
-        
+
         const response = await fetch("http://127.0.0.1:8000/interview/event", {
           method: "POST",
           body: formData,
@@ -585,7 +583,7 @@ fn main() {
             "Authorization": `Bearer ${localStorage.getItem("token")}`,
           },
         });
-        
+
         if (!response.ok) {
           console.error(`Failed to send ${eventType} event:`, await response.text());
         } else {
@@ -595,28 +593,28 @@ fn main() {
         console.error(`Error sending ${eventType} event:`, err);
       }
     };
-    
+
     let tabHiddenCheckInterval: NodeJS.Timeout | null = null;
-    
+
     const handleVisibilityChange = () => {
       const now = Date.now();
-      
+
       if (document.hidden) {
         tabHiddenStartRef.current = now;
-        
+
         tabHiddenCheckInterval = setInterval(() => {
           if (document.hidden && tabHiddenStartRef.current) {
             const hiddenDuration = Date.now() - tabHiddenStartRef.current;
-            
+
             if (hiddenDuration >= TAB_HIDDEN_THRESHOLD_MS) {
               tabSwitchCountRef.current += 1;
               console.log(`🚨 [CODING] TAB_SWITCH detected!`);
-              
+
               sendProctoringEvent("tab_switch", "high", {
                 switch_count: tabSwitchCountRef.current,
                 hidden_duration_ms: hiddenDuration,
               });
-              
+
               if (tabHiddenCheckInterval) {
                 clearInterval(tabHiddenCheckInterval);
                 tabHiddenCheckInterval = null;
@@ -630,48 +628,48 @@ fn main() {
           totalHiddenTimeRef.current += hiddenDuration;
           tabHiddenStartRef.current = null;
         }
-        
+
         if (tabHiddenCheckInterval) {
           clearInterval(tabHiddenCheckInterval);
           tabHiddenCheckInterval = null;
         }
       }
     };
-    
+
     const handleWindowBlur = () => {
       windowBlurCountRef.current += 1;
       lastBlurTimeRef.current = Date.now();
       console.log(`⚠️ [CODING] WINDOW_BLUR detected!`);
-      
+
       sendProctoringEvent("window_blur", "medium", {
         blur_count: windowBlurCountRef.current,
       });
     };
-    
+
     const handleFullscreenChange = () => {
       const isCurrentlyFullscreen = !!document.fullscreenElement;
-      
+
       if (wasFullscreenRef.current && !isCurrentlyFullscreen) {
         console.log(`🚨 [CODING] FULLSCREEN_EXIT detected!`);
         sendProctoringEvent("fullscreen_exit", "high", {});
       }
-      
+
       wasFullscreenRef.current = isCurrentlyFullscreen;
     };
-    
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("blur", handleWindowBlur);
     document.addEventListener("fullscreenchange", handleFullscreenChange);
-    
+
     wasFullscreenRef.current = !!document.fullscreenElement;
-    
+
     console.log("🔒 [CODING] Proctoring event listeners initialized");
-    
+
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleWindowBlur);
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      
+
       if (tabHiddenCheckInterval) {
         clearInterval(tabHiddenCheckInterval);
       }
@@ -690,68 +688,68 @@ fn main() {
     const MIN_FACE_AREA_RATIO = 0.15;
     const LOOKING_AWAY_TIME_MS = 3500;
     const YAW_THRESHOLD = 15;
-    
+
     let multiFaceStartTime: number | null = null;
     let noFaceStartTime: number | null = null;
-    
+
     const calculateHeadYaw = (landmarks: { x: number; y: number; z: number }[]): number => {
       if (landmarks.length < 468) return 0;
-      
+
       const noseTip = landmarks[1];
       const leftEyeOuter = landmarks[33];
       const rightEyeOuter = landmarks[263];
-      
+
       const eyesMidpointX = (leftEyeOuter.x + rightEyeOuter.x) / 2;
       const noseOffset = noseTip.x - eyesMidpointX;
       const eyeDistance = Math.abs(rightEyeOuter.x - leftEyeOuter.x);
       const normalizedOffset = noseOffset / (eyeDistance || 0.1);
-      
+
       return normalizedOffset * 112.5;
     };
-    
+
     const captureFrame = async (): Promise<Blob | null> => {
       if (!videoRef.current) return null;
-      
+
       const canvas = document.createElement("canvas");
       canvas.width = videoRef.current.videoWidth;
       canvas.height = videoRef.current.videoHeight;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
-      
+
       ctx.drawImage(videoRef.current, 0, 0);
-      
+
       return new Promise((resolve) => {
         canvas.toBlob((blob) => resolve(blob), "image/jpeg", 0.8);
       });
     };
-    
+
     const sendFaceEvent = async (eventType: string, faceCount: number, extraData?: { yaw?: number }) => {
       const now = Date.now();
-      
+
       if (now - lastEventSentRef.current < COOLDOWN_MS) {
         return;
       }
-      
+
       try {
         const imageBlob = await captureFrame();
         if (!imageBlob) return;
-        
+
         let riskAdded = "0.05";
         if (eventType === "multiple_faces") riskAdded = "0.1";
         else if (eventType === "looking_away") riskAdded = "0.08";
         else if (eventType === "no_face") riskAdded = "0.05";
-        
+
         const formData = new FormData();
         formData.append("interview_id", session.session_id);
         formData.append("event_type", eventType);
         formData.append("timestamp", (now / 1000).toString());
         formData.append("risk_added", riskAdded);
         formData.append("image", imageBlob, `${eventType}_${now}.jpg`);
-        
+
         if (extraData?.yaw !== undefined) {
           formData.append("metadata", JSON.stringify({ head_yaw: extraData.yaw.toFixed(1) }));
         }
-        
+
         const response = await fetch("http://127.0.0.1:8000/interview/event", {
           method: "POST",
           body: formData,
@@ -759,7 +757,7 @@ fn main() {
             "Authorization": `Bearer ${localStorage.getItem("token")}`,
           },
         });
-        
+
         if (response.ok) {
           console.log(`📤 [CODING] Face event sent: ${eventType}`);
           lastEventSentRef.current = now;
@@ -768,7 +766,7 @@ fn main() {
         console.error("Error sending face event:", err);
       }
     };
-    
+
     const runFaceDetection = () => {
       if (!faceDetectorRef.current || !videoRef.current) return;
       if (videoRef.current.readyState < 2) return;
@@ -781,35 +779,35 @@ fn main() {
           videoRef.current,
           timestamp
         );
-        
+
         const confidentDetections = detections.detections.filter((detection) => {
           const confidence = detection.categories?.[0]?.score ?? 0;
           return confidence >= MIN_CONFIDENCE;
         });
-        
+
         let validFaces = confidentDetections;
-        
+
         if (confidentDetections.length > 0) {
           const facesWithArea = confidentDetections.map((detection) => {
             const box = detection.boundingBox;
             const area = (box?.width ?? 0) * (box?.height ?? 0);
             return { detection, area };
           });
-          
+
           const largestFaceArea = Math.max(...facesWithArea.map(f => f.area));
-          
+
           validFaces = facesWithArea
             .filter(f => f.area >= largestFaceArea * MIN_FACE_AREA_RATIO)
             .map(f => f.detection);
         }
-        
+
         const validFaceCount = validFaces.length;
-        
+
         if (validFaceCount === 0) {
           multiFaceStartTime = null;
           lookingAwayStartRef.current = null;
           isLookingAwayActiveRef.current = false;
-          
+
           if (noFaceStartTime === null) {
             noFaceStartTime = now;
           } else if (now - noFaceStartTime >= MULTI_FACE_DURATION_MS) {
@@ -821,7 +819,7 @@ fn main() {
           noFaceStartTime = null;
           lookingAwayStartRef.current = null;
           isLookingAwayActiveRef.current = false;
-          
+
           if (multiFaceStartTime === null) {
             multiFaceStartTime = now;
           } else if (now - multiFaceStartTime >= MULTI_FACE_DURATION_MS) {
@@ -832,7 +830,7 @@ fn main() {
         } else {
           multiFaceStartTime = null;
           noFaceStartTime = null;
-          
+
           // Looking away detection
           if (faceLandmarkerRef.current) {
             try {
@@ -840,18 +838,18 @@ fn main() {
                 videoRef.current!,
                 timestamp
               );
-              
+
               if (landmarkResult.faceLandmarks && landmarkResult.faceLandmarks.length > 0) {
                 const landmarks = landmarkResult.faceLandmarks[0];
                 const headYaw = calculateHeadYaw(landmarks);
-                
+
                 const lookingAwayNow = Math.abs(headYaw) > YAW_THRESHOLD;
-                
+
                 if (lookingAwayNow) {
                   if (lookingAwayStartRef.current === null) {
                     lookingAwayStartRef.current = now;
                   }
-                  
+
                   if (
                     now - lookingAwayStartRef.current > LOOKING_AWAY_TIME_MS &&
                     !isLookingAwayActiveRef.current
@@ -897,9 +895,9 @@ fn main() {
         formData.append("interview_id", session.session_id);
         formData.append("event_type", eventType);
         formData.append("timestamp", (Date.now() / 1000).toString());
-        formData.append("risk_added", "0.08");
-        formData.append("metadata", JSON.stringify({ blocked: true }));
-        
+        formData.append("risk_added", "0.05");
+        formData.append("metadata", JSON.stringify({ blocked: false }));
+
         await fetch("http://127.0.0.1:8000/interview/event", {
           method: "POST",
           body: formData,
@@ -907,63 +905,35 @@ fn main() {
             "Authorization": `Bearer ${localStorage.getItem("token")}`,
           },
         });
-        console.log(`📤 [CODING] ${eventType} blocked and logged`);
+        console.log(`📤 [CODING] ${eventType} logged (not blocked)`);
       } catch (err) {
         console.error(`Error sending ${eventType} event:`, err);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Block Ctrl+C, Ctrl+V, Ctrl+X (and Cmd on Mac)
+      // Track Ctrl+C, Ctrl+V, Ctrl+X (and Cmd on Mac) without blocking
       if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'v' || e.key === 'x')) {
-        e.preventDefault();
-        e.stopPropagation();
-        
         if (e.key === 'c' || e.key === 'x') {
-          toast({
-            title: "Copy/Cut Disabled",
-            description: "Copying code is not allowed during the coding round.",
-            variant: "destructive",
-          });
           sendCopyPasteEvent("copy_attempt");
         } else if (e.key === 'v') {
-          toast({
-            title: "Paste Disabled",
-            description: "Pasting code is not allowed during the coding round.",
-            variant: "destructive",
-          });
           sendCopyPasteEvent("paste_attempt");
         }
       }
     };
-    
+
     const handleCopy = (e: ClipboardEvent) => {
-      e.preventDefault();
-      toast({
-        title: "Copy Disabled",
-        description: "Copying code is not allowed during the coding round.",
-        variant: "destructive",
-      });
+      // Track copy event without blocking
       sendCopyPasteEvent("copy_attempt");
     };
-    
+
     const handlePaste = (e: ClipboardEvent) => {
-      e.preventDefault();
-      toast({
-        title: "Paste Disabled",
-        description: "Pasting code is not allowed during the coding round.",
-        variant: "destructive",
-      });
+      // Track paste event without blocking
       sendCopyPasteEvent("paste_attempt");
     };
-    
+
     const handleCut = (e: ClipboardEvent) => {
-      e.preventDefault();
-      toast({
-        title: "Cut Disabled",
-        description: "Cutting code is not allowed during the coding round.",
-        variant: "destructive",
-      });
+      // Track cut event without blocking
       sendCopyPasteEvent("copy_attempt");
     };
 
@@ -971,7 +941,7 @@ fn main() {
     document.addEventListener("copy", handleCopy, true);
     document.addEventListener("paste", handlePaste, true);
     document.addEventListener("cut", handleCut, true);
-    
+
     console.log("🔒 [CODING] Copy/Paste blocking enabled");
 
     return () => {
@@ -993,7 +963,7 @@ fn main() {
 
       const apiKey = import.meta.env.VITE_DEEPGRAM_API_KEY || "";
       console.log("Deepgram API key available:", !!apiKey);
-      
+
       // Use same URL pattern as CandidateInterview.tsx - this works!
       const socket = new WebSocket(
         'wss://api.deepgram.com/v1/listen?model=nova-3&punctuate=true&interim_results=true&smart_format=true',
@@ -1025,9 +995,9 @@ fn main() {
       socket.onmessage = (message) => {
         const received = JSON.parse(message.data);
         const transcript = received.channel?.alternatives?.[0]?.transcript;
-        
+
         if (!transcript) return;
-        
+
         // Only use final results for the transcript
         if (received.is_final) {
           console.log("Received FINAL transcript:", transcript);
@@ -1045,7 +1015,7 @@ fn main() {
         console.error("WebSocket error:", error);
         stopListening();
       };
-      
+
       socket.onclose = (event) => {
         console.log("WebSocket closed:", event.code, event.reason);
       };
@@ -1082,10 +1052,10 @@ fn main() {
     }
 
     console.log("Submitting answer:", currentTranscript);
-    
+
     // Capture transcript before stopping
     const answerText = currentTranscript.trim();
-    
+
     // Stop listening first
     stopListening();
     setAIInterviewPhase("processing");
@@ -1097,22 +1067,22 @@ fn main() {
       console.log("Calling submitCodeReviewAnswer with:", { currentSubmissionId, answerText });
       const response = await submitCodeReviewAnswer(currentSubmissionId, answerText);
       console.log("AI Response:", response);
-      
+
       // Add AI's response to transcript
       setAITranscript(prev => [...prev, { speaker: "ai", text: response.speech_text }]);
-      
+
       // Play AI's speech
       setAIInterviewPhase("speaking");
       const audioBlob = await textToSpeech(response.speech_text);
       const audioUrl = URL.createObjectURL(audioBlob);
       const audio = new Audio(audioUrl);
       audioRef.current = audio;
-      
+
       audio.onended = () => {
         if (response.interview_complete) {
           console.log("AI review complete");
           setAIInterviewPhase("complete");
-          
+
           // Check if coding round is complete (last question done)
           if (response.coding_round_complete) {
             console.log("Coding round complete! Navigating to candidate page.");
@@ -1120,6 +1090,13 @@ fn main() {
               title: "Coding Round Completed!",
               description: "Great job! You've completed all coding questions.",
             });
+            // End session to trigger report generation
+            if (session) {
+              console.log("🔴 CALLING endCodingSession with session_id:", session.session_id);
+              endCodingSession(session.session_id)
+                .then((res) => console.log("🔴 endCodingSession SUCCESS:", res))
+                .catch(err => console.error("🔴 Failed to end coding session:", err));
+            }
             setTimeout(() => {
               navigate("/candidate");
             }, 2000);
@@ -1135,7 +1112,7 @@ fn main() {
           setAIInterviewPhase("idle");
         }
       };
-      
+
       audio.play();
       setCurrentTranscript("");
     } catch (error: any) {
@@ -1152,12 +1129,17 @@ fn main() {
   // Auto-progression to next question using response data (no reload needed)
   const handleNextQuestionAuto = (nextIndex: number) => {
     if (!session) return;
-    
+
     if (nextIndex >= session.questions.length) {
       toast({
         title: "Coding round completed!",
         description: "You've submitted all questions.",
       });
+      // End session to trigger report generation
+      console.log("🔴 CALLING endCodingSession (handleNextQuestionAuto) with session_id:", session.session_id);
+      endCodingSession(session.session_id)
+        .then((res) => console.log("🔴 endCodingSession SUCCESS:", res))
+        .catch(err => console.error("🔴 Failed to end coding session:", err));
       navigate("/candidate");
       return;
     }
@@ -1165,7 +1147,7 @@ fn main() {
     const nextQuestion = session.questions[nextIndex];
     setCurrentQuestion(nextQuestion);
     setSession({ ...session, current_question_index: nextIndex });
-    
+
     const template = getCodeTemplate(language, nextQuestion.function_name);
     setCode(template);
     setExecutionResult(null);
@@ -1198,7 +1180,7 @@ fn main() {
       for (let i = 0; i < visibleTestcases.length; i++) {
         const testCase = visibleTestcases[i];
         const result = await executeCode(session.session_id, code, language, testCase.input);
-        
+
         results.push({
           test_number: i + 1,
           input: testCase.input,
@@ -1208,7 +1190,7 @@ fn main() {
           passed: result.stdout?.trim() === testCase.expected_output.trim() && !result.stderr,
         });
       }
-      
+
       // Set combined results
       setExecutionResult({
         test_results: results,
@@ -1249,26 +1231,26 @@ fn main() {
 
       // Start AI code review interview
       setAIInterviewPhase("starting");
-      
+
       try {
         const aiResponse = await startCodeReviewInterview(result.submission_id);
-        
+
         // Add AI's first question to transcript
         setAITranscript([{ speaker: "ai", text: aiResponse.speech_text }]);
-        
+
         // Play AI's speech
         setAIInterviewPhase("speaking");
         const audioBlob = await textToSpeech(aiResponse.speech_text);
         const audioUrl = URL.createObjectURL(audioBlob);
         const audio = new Audio(audioUrl);
         audioRef.current = audio;
-        
+
         audio.onended = () => {
           // Check if interview is complete (e.g., template code or no solution)
           if (aiResponse.interview_complete) {
             console.log("AI interview complete (template/no code), moving on...");
             setAIInterviewPhase("complete");
-            
+
             // Check if coding round is complete
             if (aiResponse.coding_round_complete) {
               console.log("Coding round complete! Navigating to candidate page.");
@@ -1276,6 +1258,13 @@ fn main() {
                 title: "Coding Round Completed!",
                 description: "Great job! You've completed all coding questions.",
               });
+              // End session to trigger report generation
+              if (session) {
+                console.log("🔴 CALLING endCodingSession (handleSubmit) with session_id:", session.session_id);
+                endCodingSession(session.session_id)
+                  .then((res) => console.log("🔴 endCodingSession SUCCESS:", res))
+                  .catch(err => console.error("🔴 Failed to end coding session:", err));
+              }
               setTimeout(() => {
                 navigate("/candidate");
               }, 2000);
@@ -1291,7 +1280,7 @@ fn main() {
             setAIInterviewPhase("idle");
           }
         };
-        
+
         audio.play();
       } catch (aiError: any) {
         console.error("Failed to start AI interview:", aiError);
@@ -1321,7 +1310,7 @@ fn main() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-main flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
+        <Loader2 className="w-8 h-8 text-teal-400 animate-spin" />
       </div>
     );
   }
@@ -1329,7 +1318,7 @@ fn main() {
   if (!session || !currentQuestion) {
     return (
       <div className="min-h-screen bg-gradient-main flex items-center justify-center">
-        <p className="text-white">No coding session found.</p>
+        <p className="text-black">No coding session found.</p>
       </div>
     );
   }
@@ -1343,7 +1332,7 @@ fn main() {
       {/* Header */}
       <header className="bg-black/20 backdrop-blur-xl border-b border-white/20 px-6 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white">DSA Coding Round</h1>
+          <h1 className="text-2xl font-bold text-black">DSA Coding Round</h1>
           <div className="flex items-center gap-4">
             {/* Camera Preview */}
             <div className="relative w-32 h-24 bg-black/30 rounded-lg overflow-hidden border border-white/20">
@@ -1355,18 +1344,17 @@ fn main() {
                 className="w-full h-full object-cover mirror"
               />
               <div className="absolute top-1 right-1 bg-red-500 rounded-full p-1">
-                <Video className="w-3 h-3 text-white" />
+                <Video className="w-3 h-3 text-black" />
               </div>
             </div>
-            
-            <span className="text-white/70">
+
+            <span className="text-black/70">
               Question {session.current_question_index + 1} / {session.questions.length}
             </span>
-            <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-              currentQuestion.difficulty === "Easy" 
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-yellow-100 text-yellow-700"
-            }`}>
+            <span className={`px-3 py-1 rounded-full text-sm font-medium ${currentQuestion.difficulty === "Easy"
+              ? "bg-teal-100 text-teal-700"
+              : "bg-yellow-100 text-yellow-700"
+              }`}>
               {currentQuestion.difficulty}
             </span>
           </div>
@@ -1423,7 +1411,7 @@ fn main() {
                   <button
                     onClick={handleRunCode}
                     disabled={executing}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-black rounded-lg font-medium transition-colors disabled:opacity-50"
                   >
                     {executing ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1435,7 +1423,7 @@ fn main() {
                   <button
                     onClick={handleSubmit}
                     disabled={submitting || testResults !== null}
-                    className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-black rounded-lg font-medium transition-colors disabled:opacity-50"
                   >
                     {submitting ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1448,7 +1436,7 @@ fn main() {
                   </button>
                 </div>
               </div>
-              
+
               <Editor
                 height="400px"
                 defaultLanguage={language}
@@ -1469,15 +1457,14 @@ fn main() {
             {executionResult && executionResult.test_results && (
               <div className="glass-card p-4">
                 <h3 className="text-lg font-semibold text-card-foreground mb-3">
-                  Execution Results {executionResult.all_passed && <span className="text-emerald-600">✓ All Passed</span>}
+                  Execution Results {executionResult.all_passed && <span className="text-teal-600">✓ All Passed</span>}
                 </h3>
                 <div className="space-y-2">
                   {executionResult.test_results.map((result: any, idx: number) => (
                     <div
                       key={idx}
-                      className={`border rounded-lg p-3 ${
-                        result.passed ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"
-                      }`}
+                      className={`border rounded-lg p-3 ${result.passed ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"
+                        }`}
                     >
                       <div className="flex items-center gap-2 mb-2">
                         {result.passed ? (
@@ -1516,9 +1503,8 @@ fn main() {
                   {testResults.visible.map((result: any, idx: number) => (
                     <div
                       key={idx}
-                      className={`border rounded-lg p-3 ${
-                        result.passed ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"
-                      }`}
+                      className={`border rounded-lg p-3 ${result.passed ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"
+                        }`}
                     >
                       <div className="flex items-center gap-2 mb-2">
                         {result.passed ? (
@@ -1553,12 +1539,11 @@ fn main() {
                 <img
                   src="/ai_orb.png"
                   alt="AI Interviewer"
-                  className={`w-full h-full object-contain ${
-                    aiInterviewPhase === "speaking" ? "animate-pulse" : ""
-                  }`}
+                  className={`w-full h-full object-contain ${aiInterviewPhase === "speaking" ? "animate-pulse" : ""
+                    }`}
                 />
                 {aiInterviewPhase === "speaking" && (
-                  <div className="absolute inset-0 bg-emerald-400/20 rounded-full animate-ping" />
+                  <div className="absolute inset-0 bg-teal-400/20 rounded-full animate-ping" />
                 )}
               </div>
               <div className="flex-1">
@@ -1584,11 +1569,10 @@ fn main() {
                     className={`flex ${entry.speaker === "ai" ? "justify-start" : "justify-end"}`}
                   >
                     <div
-                      className={`max-w-[85%] rounded-lg px-3 py-2 text-xs ${
-                        entry.speaker === "ai"
-                          ? "bg-blue-100 text-blue-900"
-                          : "bg-emerald-100 text-emerald-900"
-                      }`}
+                      className={`max-w-[85%] rounded-lg px-3 py-2 text-xs ${entry.speaker === "ai"
+                        ? "bg-teal-100 text-blue-900"
+                        : "bg-teal-100 text-teal-900"
+                        }`}
                     >
                       <p className="font-semibold mb-0.5">
                         {entry.speaker === "ai" ? "AI" : "You"}
@@ -1599,7 +1583,7 @@ fn main() {
                 ))}
                 {isListening && currentTranscript && (
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs">
+                    <div className="max-w-[85%] rounded-lg px-3 py-2 bg-teal-50 text-teal-700 border border-teal-200 text-xs">
                       <p className="font-semibold mb-0.5">You (speaking...)</p>
                       <p className="italic">{currentTranscript}</p>
                     </div>
@@ -1619,7 +1603,7 @@ fn main() {
                       startListening();
                     }}
                     disabled={aiInterviewPhase === "speaking" || aiInterviewPhase === "processing"}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-teal-600 hover:bg-teal-700 text-black rounded-lg font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Mic className="w-5 h-5" />
                     Start Speaking
@@ -1631,7 +1615,7 @@ fn main() {
                         console.log("Stop & Submit button clicked");
                         handleSubmitAnswer();
                       }}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-all"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-black rounded-lg font-medium transition-all"
                     >
                       <Send className="w-5 h-5" />
                       Stop & Submit Answer
@@ -1644,7 +1628,7 @@ fn main() {
             {/* Completion Message */}
             {aiInterviewPhase === "complete" && (
               <div className="text-center py-2">
-                <CheckCircle className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
+                <CheckCircle className="w-10 h-10 text-teal-600 mx-auto mb-2" />
                 <p className="text-sm text-muted-foreground">Moving to next question...</p>
               </div>
             )}

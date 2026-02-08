@@ -356,17 +356,17 @@ export default function CodingTab() {
     <div className="h-[calc(100vh-140px)] flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-white">
+          <h2 className="text-2xl font-bold text-black">
             {isLoadingQuestion ? "Loading Question..." : question?.title || "Code Playground"}
           </h2>
-          <p className="text-white/60">
+          <p className="text-black/60">
             {question ? "Solve the coding challenge below" : "Practice your coding skills in multiple languages"}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={fetchQuestion}
-            className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-black rounded-lg transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             New Question
@@ -374,7 +374,7 @@ export default function CodingTab() {
           <button
             onClick={handleRunCode}
             disabled={isRunning}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-black rounded-lg font-semibold transition-colors disabled:opacity-50"
           >
             {isRunning ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -387,7 +387,7 @@ export default function CodingTab() {
             <button
               onClick={handleTestCode}
               disabled={isTesting}
-              className="flex items-center gap-2 px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-6 py-2 bg-teal-500 hover:bg-teal-600 text-black rounded-lg font-semibold transition-colors disabled:opacity-50"
             >
               {isTesting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -405,7 +405,7 @@ export default function CodingTab() {
         {question && (
           <div className="lg:col-span-2 glass-card overflow-hidden flex flex-col">
             <div className="bg-gray-900 border-b border-white/10 px-4 py-3 flex items-center justify-between">
-              <span className="text-base font-bold text-emerald-400">Problem Statement</span>
+              <span className="text-base font-bold text-teal-400">Problem Statement</span>
               {question.difficulty && (
                 <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                   question.difficulty === 'Easy' ? 'bg-green-500/20 text-green-400' :
@@ -437,7 +437,7 @@ export default function CodingTab() {
                               ? 'bg-green-50 border-green-500/40' 
                               : isFailed 
                               ? 'bg-red-50 border-red-500/40' 
-                              : 'bg-emerald-50 border-emerald-500/30'
+                              : 'bg-teal-50 border-teal-500/30'
                           }`}
                         >
                           <div className="flex items-center justify-between mb-3">
@@ -457,18 +457,18 @@ export default function CodingTab() {
                           </div>
                           
                           <div className="mb-3">
-                            <span className="text-emerald-600 text-sm font-semibold">Input:</span>
+                            <span className="text-teal-600 text-sm font-semibold">Input:</span>
                             <pre className="text-gray-900 bg-gray-100 rounded p-2 text-sm mt-1 border border-gray-300">{testCase.input}</pre>
                           </div>
                           
                           <div className="mb-3">
-                            <span className="text-emerald-600 text-sm font-semibold">Expected Output:</span>
+                            <span className="text-teal-600 text-sm font-semibold">Expected Output:</span>
                             <pre className="text-gray-900 bg-gray-100 rounded p-2 text-sm mt-1 border border-gray-300">{testCase.expected_output}</pre>
                           </div>
                           
                           {testResult && (
                             <div>
-                              <span className={`text-sm font-semibold ${isFailed ? 'text-red-600' : 'text-emerald-600'}`}>
+                              <span className={`text-sm font-semibold ${isFailed ? 'text-red-600' : 'text-teal-600'}`}>
                                 Your Output:
                               </span>
                               <pre className={`rounded p-2 text-sm mt-1 border ${
@@ -499,7 +499,7 @@ export default function CodingTab() {
         {/* Editor */}
         <div className={`${question ? 'lg:col-span-2' : 'lg:col-span-3'} glass-card overflow-hidden flex flex-col`}>
           <div className="bg-gray-900 border-b border-white/10 px-4 py-2 flex items-center justify-between">
-            <span className="text-sm text-white/60">
+            <span className="text-sm text-black/60">
               main.{selectedLanguage.id === "python" ? "py" : 
                    selectedLanguage.id === "javascript" ? "js" :
                    selectedLanguage.id === "typescript" ? "ts" :
@@ -513,7 +513,7 @@ export default function CodingTab() {
             <div className="relative">
               <button
                 onClick={() => setShowLanguageMenu(!showLanguageMenu)}
-                className="flex items-center gap-2 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-emerald-400 rounded-lg text-xs font-medium transition-colors"
+                className="flex items-center gap-2 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-teal-400 rounded-lg text-xs font-medium transition-colors"
               >
                 {selectedLanguage.name} {selectedLanguage.version}
                 <ChevronDown className="w-3 h-3" />
@@ -535,12 +535,12 @@ export default function CodingTab() {
                         onClick={() => handleLanguageChange(lang)}
                         className={`w-full px-4 py-2.5 text-left text-sm hover:bg-white/10 transition-colors ${
                           selectedLanguage.id === lang.id 
-                            ? "bg-emerald-500/20 text-emerald-400" 
-                            : "text-white/80"
+                            ? "bg-teal-500/20 text-teal-400" 
+                            : "text-black/80"
                         }`}
                       >
                         <div className="font-medium">{lang.name}</div>
-                        <div className="text-xs text-white/50">{lang.version}</div>
+                        <div className="text-xs text-black/50">{lang.version}</div>
                       </button>
                     ))}
                   </div>
@@ -563,7 +563,7 @@ export default function CodingTab() {
                 automaticLayout: true,
                 tabSize: selectedLanguage.id === "python" ? 4 : 2,
               }}
-              loading={<Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />}
+              loading={<Loader2 className="w-8 h-8 text-teal-500 animate-spin" />}
             />
           </div>
         </div>
@@ -571,14 +571,14 @@ export default function CodingTab() {
         {/* Output */}
         <div className="glass-card flex flex-col overflow-hidden">
           <div className="bg-gray-900 border-b border-white/10 px-4 py-2 flex items-center gap-2">
-            <Terminal className="w-4 h-4 text-white/60" />
-            <span className="text-sm text-white/60">Output</span>
+            <Terminal className="w-4 h-4 text-black/60" />
+            <span className="text-sm text-black/60">Output</span>
           </div>
           <div className="flex-1 bg-black/50 p-4 font-mono text-sm overflow-auto">
             {output ? (
-              <pre className="text-white/80 whitespace-pre-wrap">{output}</pre>
+              <pre className="text-black/80 whitespace-pre-wrap">{output}</pre>
             ) : (
-              <span className="text-white/30 italic">Run code to see output...</span>
+              <span className="text-black/30 italic">Run code to see output...</span>
             )}
           </div>
         </div>

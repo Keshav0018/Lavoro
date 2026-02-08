@@ -897,6 +897,8 @@ def get_security_report_detail(
     Get detailed security/proctoring report for a specific interview (recruiter only).
     Returns all proctoring events, risk analysis, and timeline with image URLs.
     """
+    print(f"[SECURITY ENDPOINT] GET /security/{interview_id} called")
+    
     # Verify recruiter access
     if current["role"] != "recruiter":
         raise HTTPException(
@@ -910,6 +912,8 @@ def get_security_report_detail(
         .filter(InterviewSecurityReport.interview_id == interview_id)
         .first()
     )
+    
+    print(f"[SECURITY ENDPOINT] Security report found: {report is not None}")
     
     if not report:
         raise HTTPException(
@@ -1181,6 +1185,8 @@ def text_to_speech_endpoint(
 
 
 def analyze_interview_security(db, interview_id, interview_duration_ms):
+    print(f"[SECURITY] analyze_interview_security called for interview_id: {interview_id}")
+    print(f"[SECURITY] interview_duration_ms: {interview_duration_ms}")
 
     if interview_duration_ms <= 0:
         interview_duration_ms = 1
@@ -1188,6 +1194,8 @@ def analyze_interview_security(db, interview_id, interview_duration_ms):
     events = db.query(InterviewEvent).filter(
         InterviewEvent.interview_id == interview_id
     ).order_by(InterviewEvent.timestamp).all()
+    
+    print(f"[SECURITY] Found {len(events)} events for interview {interview_id}")
 
     # -----------------------------
     # METRICS INITIALIZATION
@@ -1313,5 +1321,20 @@ def analyze_interview_security(db, interview_id, interview_duration_ms):
 
     db.add(report)
     db.commit()
+    
+    # Print security report to command line
+    print(f"\n{'='*60}")
+    print(f"[SECURITY REPORT] Interview ID: {interview_id}")
+    print(f"{'='*60}")
+    print(f"  Security Score: {security_score}%")
+    print(f"  Risk Level: {risk_level}")
+    print(f"  Looking Away: {round(looking_away_ratio * 100, 2)}%")
+    print(f"  No Face: {round(no_face_ratio * 100, 2)}%")
+    print(f"  Tab Hidden: {round(tab_hidden_ratio * 100, 2)}%")
+    print(f"  Tab Switches: {tab_switch_count}")
+    print(f"  Multiple Faces: {multiple_faces_count}")
+    print(f"  Fullscreen Exits: {fullscreen_exit_count}")
+    print(f"  Total Events: {len(timeline)}")
+    print(f"{'='*60}\n")
 
     return report

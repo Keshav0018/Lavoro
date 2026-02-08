@@ -128,7 +128,11 @@ def is_empty_or_template_code(code: str, language: str) -> bool:
         "return;",  # Empty return
         "return 0;",  # C++ empty return
         "return null;",  # Java/JS empty return
-        "return None",  # Python empty return
+        "return none",  # Python empty return
+        "return undefined",  # JS empty return
+        "throw new error",  # Placeholder error
+        "notimplementederror",  # Python placeholder
+        "not implemented",  # Generic placeholder
     ]
     
     code_lower = code_clean.lower()
@@ -140,13 +144,79 @@ def is_empty_or_template_code(code: str, language: str) -> bool:
             if len(code_clean) < 150:
                 return True
     
+    lang = language.lower()
+    
     # Check if code has only class/function definition with pass/return
-    if language.lower() == 'python':
-        if 'def ' in code_clean and ('pass' in code_clean or 'return None' in code_clean):
+    if lang == 'python':
+        if 'def ' in code_clean and ('pass' in code_clean or 'return None' in code_clean or 'return none' in code_lower):
             # Count how many actual statements
-            statements = [l for l in code_lines if l != 'pass' and not l.startswith('def ') and not l.startswith('class ')]
+            statements = [l for l in code_lines if l != 'pass' and not l.startswith('def ') and not l.startswith('class ') and 'return None' not in l and 'return none' not in l.lower()]
             if len(statements) <= 1:
                 return True
+    
+    # JavaScript / TypeScript template detection
+    elif lang in ['javascript', 'js', 'typescript', 'ts']:
+        # Check for empty function with just return/placeholder
+        if ('function ' in code_clean or '=>' in code_clean) and ('return null' in code_lower or 'return undefined' in code_lower or 'return;' in code_clean or '// your code' in code_lower):
+            # Count actual logic (exclude function def, return, comments, braces)
+            logic_lines = [l for l in code_lines 
+                          if not l.startswith('function ') 
+                          and not l.startswith('const ') 
+                          and not l.startswith('let ')
+                          and l not in ['{', '}', '};', ');']
+                          and 'return null' not in l.lower()
+                          and 'return undefined' not in l.lower()
+                          and 'return;' not in l
+                          and not l.startswith('//')]
+            if len(logic_lines) <= 1:
+                return True
+    
+    # Java template detection
+    elif lang == 'java':
+        if ('public ' in code_clean or 'private ' in code_clean) and ('return null;' in code_lower or 'return 0;' in code_clean or 'return;' in code_clean):
+            # Count actual logic
+            logic_lines = [l for l in code_lines 
+                          if not l.startswith('public ') 
+                          and not l.startswith('private ')
+                          and not l.startswith('class ')
+                          and l not in ['{', '}', '};']
+                          and 'return null;' not in l.lower()
+                          and 'return 0;' not in l
+                          and 'return;' not in l]
+            if len(logic_lines) <= 1:
+                return True
+    
+    # C++ template detection
+    elif lang in ['cpp', 'c++', 'c']:
+        if ('int ' in code_clean or 'void ' in code_clean) and ('return 0;' in code_clean or 'return;' in code_clean or 'return nullptr;' in code_lower):
+            logic_lines = [l for l in code_lines 
+                          if not l.startswith('int ')
+                          and not l.startswith('void ')
+                          and not l.startswith('class ')
+                          and l not in ['{', '}', '};']
+                          and 'return 0;' not in l
+                          and 'return;' not in l
+                          and 'return nullptr;' not in l.lower()]
+            if len(logic_lines) <= 1:
+                return True
+    
+    # Go template detection
+    elif lang == 'go':
+        if 'func ' in code_clean and ('return nil' in code_lower or 'return 0' in code_clean or 'return ""' in code_clean):
+            logic_lines = [l for l in code_lines 
+                          if not l.startswith('func ')
+                          and not l.startswith('package ')
+                          and l not in ['{', '}']
+                          and 'return nil' not in l.lower()
+                          and 'return 0' not in l
+                          and 'return ""' not in l]
+            if len(logic_lines) <= 1:
+                return True
+    
+    # Rust template detection
+    elif lang == 'rust':
+        if 'fn ' in code_clean and ('todo!' in code_lower or 'unimplemented!' in code_lower or 'panic!' in code_lower):
+            return True
     
     return False
 

@@ -13,6 +13,7 @@ from app.models.interview_events_model import InterviewEvent
 from app.models.interview_security_report_model import InterviewSecurityReport
 from app.models.coding_session_model import CodingSession
 from app.models.code_submission_model import CodeSubmission
+from app.models.coding_result_model import CodingResult
 from fastapi.staticfiles import StaticFiles
 
 # Routers
@@ -28,13 +29,14 @@ from app.api.ai_interview_api import router as ai_interview_router
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.interview_event import router as interview_event_router
 from app.api.coding_api import router as coding_router
+from app.api.coding_results_api import router as coding_results_router
 
 
 
 # -------------------------------------------------
 # App
 # -------------------------------------------------
-app = FastAPI(title="CoCode Recruitment API")
+app = FastAPI(title="LAVORO Recruitment API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -56,7 +58,7 @@ Base.metadata.create_all(bind=engine)
 # -------------------------------------------------
 @app.get("/")
 def root():
-    return {"message": "CoCode API running"}
+    return {"message": "LAVORO API running"}
 
 
 
@@ -82,6 +84,7 @@ app.include_router(shortlist_router)
 app.include_router(ai_interview_router)
 app.include_router(interview_event_router)
 app.include_router(coding_router)
+app.include_router(coding_results_router)
 
 
 

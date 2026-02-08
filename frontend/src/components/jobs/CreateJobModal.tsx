@@ -279,17 +279,17 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-8 border-b border-emerald-100">
+        <div className="flex items-center justify-between p-8 border-b border-teal-100">
           <div>
-            <h2 className="text-2xl font-bold text-emerald-950">Create New Job</h2>
+            <h2 className="text-2xl font-bold text-teal-950">Create New Job</h2>
             <div className="flex items-center gap-2 mt-4">
               {["basic", "description", "setup", "finalize"].map((step, idx) => (
                 <div key={step} className="flex items-center">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all ${
                     currentStep === step 
-                      ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/30" 
+                      ? "bg-teal-500 text-black shadow-lg shadow-teal-500/30" 
                       : idx < ["basic", "description", "setup", "finalize"].indexOf(currentStep)
-                      ? "bg-emerald-500/20 text-emerald-700"
+                      ? "bg-teal-500/20 text-teal-700"
                       : "bg-gray-100 text-gray-400"
                   }`}>
                     {idx + 1}
@@ -297,7 +297,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                   {idx < 3 && (
                     <div className={`w-16 h-0.5 mx-1 transition-colors ${
                       idx < ["basic", "description", "setup", "finalize"].indexOf(currentStep)
-                        ? "bg-emerald-500/30"
+                        ? "bg-teal-500/30"
                         : "bg-gray-200"
                     }`} />
                   )}
@@ -323,9 +323,9 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
 
         {/* Success Message */}
         {success && (
-          <div className="mx-8 mt-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3">
-            <CheckCircle className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-emerald-800">Job created successfully!</p>
+          <div className="mx-8 mt-6 p-4 bg-teal-50 border border-teal-200 rounded-xl flex items-start gap-3">
+            <CheckCircle className="w-5 h-5 text-teal-600 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-teal-800">Job created successfully!</p>
           </div>
         )}
 
@@ -334,7 +334,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
           {/* Step 1: Basic Info */}
           {currentStep === "basic" && (
             <section>
-              <h3 className="text-xl font-bold text-emerald-950 mb-6">Basic Job Information</h3>
+              <h3 className="text-xl font-bold text-teal-950 mb-6">Basic Job Information</h3>
               <div className="grid grid-cols-2 gap-6">
                 <div className="col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -346,7 +346,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                     value={formData.title}
                     onChange={handleInputChange}
                     placeholder="e.g. Senior Frontend Developer"
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10 transition-all"
                   />
                 </div>
 
@@ -356,7 +356,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                     name="role_level"
                     value={formData.role_level}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10 transition-all"
                   >
                     <option value="">Select level</option>
                     <option value="Intern">Intern</option>
@@ -373,7 +373,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                     name="difficulty"
                     value={formData.difficulty}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10 transition-all"
                   >
                     <option value="">Select difficulty</option>
                     <option value="Easy">Easy</option>
@@ -392,7 +392,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                     value={formData.experience_min}
                     onChange={handleInputChange}
                     min="0"
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10 transition-all"
                   />
                 </div>
 
@@ -406,7 +406,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                     value={formData.experience_max}
                     onChange={handleInputChange}
                     min="0"
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10 transition-all"
                   />
                 </div>
               </div>
@@ -418,7 +418,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                     name="dsa_round"
                     checked={formData.dsa_round}
                     onChange={handleInputChange}
-                    className="w-5 h-5 text-emerald-600 rounded focus:ring-emerald-500 border-gray-300"
+                    className="w-5 h-5 text-teal-600 rounded focus:ring-teal-500 border-gray-300"
                   />
                   <div>
                     <span className="font-medium text-gray-900">Include DSA Round</span>
@@ -433,11 +433,11 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
           {currentStep === "description" && (
             <section>
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-emerald-950">Job Description</h3>
+                <h3 className="text-xl font-bold text-teal-950">Job Description</h3>
                 <button
                   onClick={handleGenerateDescription}
                   disabled={aiGeneratingDesc}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 text-black text-sm font-semibold hover:bg-teal-600 transition-all shadow-lg shadow-teal-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {aiGeneratingDesc ? (
                     <>
@@ -459,7 +459,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                 onBlur={handleDescriptionBlur}
                 rows={12}
                 placeholder="Describe the role, responsibilities, and requirements..."
-                className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all resize-none"
+                className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10 transition-all resize-none"
               />
               <p className="text-xs text-gray-500 mt-3">
                 💡 Changes are auto-saved when you click outside the text area
@@ -472,13 +472,13 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
             <section>
               <div className="flex items-center justify-between mb-8">
                 <div>
-                  <h3 className="text-2xl font-bold text-emerald-950">Interview Setup</h3>
+                  <h3 className="text-2xl font-bold text-teal-950">Interview Setup</h3>
                   <p className="text-sm text-gray-500 mt-1">Define domains and skills for candidate evaluation</p>
                 </div>
                 <button
                   onClick={handleGenerateSetup}
                   disabled={aiGeneratingSetup}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 text-white text-base font-semibold hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-500 text-black text-base font-semibold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {aiGeneratingSetup ? (
                     <>
@@ -505,14 +505,14 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                       {interviewSetup.domains.map((domain, idx) => (
                         <span
                           key={idx}
-                          className="group px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-emerald-100 transition-colors"
+                          className="group px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-teal-100 transition-colors"
                         >
                           {domain}
                           <button
                             onClick={() => removeDomain(idx)}
                             className="opacity-0 group-hover:opacity-100 transition-opacity"
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-emerald-600 hover:text-red-600" />
+                            <Trash2 className="w-3.5 h-3.5 text-teal-600 hover:text-red-600" />
                           </button>
                         </span>
                       ))}
@@ -524,11 +524,11 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                         onChange={(e) => setNewDomain(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && addDomain()}
                         placeholder="Add domain..."
-                        className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                        className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10"
                       />
                       <button
                         onClick={addDomain}
-                        className="px-4 py-2.5 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-colors shadow-sm"
+                        className="px-4 py-2.5 rounded-lg bg-teal-500 text-black hover:bg-teal-600 transition-colors shadow-sm"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -544,14 +544,14 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                       {interviewSetup.core_skills.map((skill, idx) => (
                         <span
                           key={idx}
-                          className="group px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-emerald-200 transition-colors"
+                          className="group px-3 py-1.5 bg-teal-100 text-teal-800 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-teal-200 transition-colors"
                         >
                           {skill}
                           <button
                             onClick={() => removeCoreSkill(idx)}
                             className="opacity-0 group-hover:opacity-100 transition-opacity"
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-emerald-700 hover:text-red-600" />
+                            <Trash2 className="w-3.5 h-3.5 text-teal-700 hover:text-red-600" />
                           </button>
                         </span>
                       ))}
@@ -563,11 +563,11 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                         onChange={(e) => setNewCoreSkill(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && addCoreSkill()}
                         placeholder="Add core skill..."
-                        className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                        className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10"
                       />
                       <button
                         onClick={addCoreSkill}
-                        className="px-4 py-2.5 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-colors shadow-sm"
+                        className="px-4 py-2.5 rounded-lg bg-teal-500 text-black hover:bg-teal-600 transition-colors shadow-sm"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -583,14 +583,14 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                       {interviewSetup.optional_skills.map((skill, idx) => (
                         <span
                           key={idx}
-                          className="group px-3 py-1.5 bg-emerald-50/50 text-emerald-600 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-emerald-100 transition-colors border border-emerald-200/50"
+                          className="group px-3 py-1.5 bg-teal-50/50 text-teal-600 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-teal-100 transition-colors border border-teal-200/50"
                         >
                           {skill}
                           <button
                             onClick={() => removeOptionalSkill(idx)}
                             className="opacity-0 group-hover:opacity-100 transition-opacity"
                           >
-                            <Trash2 className="w-3.5 h-3.5 text-emerald-600 hover:text-red-600" />
+                            <Trash2 className="w-3.5 h-3.5 text-teal-600 hover:text-red-600" />
                           </button>
                         </span>
                       ))}
@@ -602,11 +602,11 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                         onChange={(e) => setNewOptionalSkill(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && addOptionalSkill()}
                         placeholder="Add optional skill..."
-                        className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                        className="flex-1 px-4 py-2.5 rounded-lg bg-white border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10"
                       />
                       <button
                         onClick={addOptionalSkill}
-                        className="px-4 py-2.5 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-colors shadow-sm"
+                        className="px-4 py-2.5 rounded-lg bg-teal-500 text-black hover:bg-teal-600 transition-colors shadow-sm"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -627,7 +627,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
           {currentStep === "finalize" && (
             <section className="space-y-6">
               <div>
-                <h3 className="text-2xl font-bold text-emerald-950 mb-2">Review Job Details</h3>
+                <h3 className="text-2xl font-bold text-teal-950 mb-2">Review Job Details</h3>
                 <p className="text-sm text-gray-500">Review all information before publishing</p>
               </div>
                 
@@ -663,7 +663,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
 
                   <div>
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">DSA Round</p>
-                    <p className={`font-semibold ${formData.dsa_round ? 'text-emerald-700' : 'text-gray-500'}`}>
+                    <p className={`font-semibold ${formData.dsa_round ? 'text-teal-700' : 'text-gray-500'}`}>
                       {formData.dsa_round ? 'Included' : 'Not Included'}
                     </p>
                   </div>
@@ -678,7 +678,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                   <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Interview Domains</p>
                   <div className="flex flex-wrap gap-2">
                     {interviewSetup.domains.map((domain, idx) => (
-                      <span key={idx} className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-medium">
+                      <span key={idx} className="px-3 py-1.5 bg-teal-50 text-teal-700 rounded-lg text-sm font-medium">
                         {domain}
                       </span>
                     ))}
@@ -691,7 +691,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {interviewSetup.core_skills.slice(0, 10).map((skill, idx) => (
-                      <span key={idx} className="px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-lg text-sm font-medium">
+                      <span key={idx} className="px-3 py-1.5 bg-teal-100 text-teal-800 rounded-lg text-sm font-medium">
                         {skill}
                       </span>
                     ))}
@@ -710,7 +710,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {interviewSetup.optional_skills.slice(0, 8).map((skill, idx) => (
-                        <span key={idx} className="px-3 py-1.5 bg-emerald-50/50 text-emerald-600 rounded-lg text-sm font-medium border border-emerald-200/50">
+                        <span key={idx} className="px-3 py-1.5 bg-teal-50/50 text-teal-600 rounded-lg text-sm font-medium border border-teal-200/50">
                           {skill}
                         </span>
                       ))}
@@ -755,7 +755,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                 <button
                   onClick={handleCreateDraft}
                   disabled={loading}
-                  className="px-8 py-3 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base"
+                  className="px-8 py-3 rounded-xl bg-teal-500 text-black font-semibold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base"
                 >
                   {loading ? (
                     <>
@@ -771,7 +771,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
               {currentStep === "description" && (
                 <button 
                   onClick={handleNextToSetup} 
-                  className="px-8 py-3 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/30 text-base"
+                  className="px-8 py-3 rounded-xl bg-teal-500 text-black font-semibold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 text-base"
                 >
                   Next: Interview Setup →
                 </button>
@@ -780,7 +780,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
               {currentStep === "setup" && (
                 <button 
                   onClick={handleNextToFinalize} 
-                  className="px-8 py-3 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/30 text-base"
+                  className="px-8 py-3 rounded-xl bg-teal-500 text-black font-semibold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 text-base"
                 >
                   Next: Review →
                 </button>
@@ -790,7 +790,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                 <button
                   onClick={handleFinalizeJob}
                   disabled={finalizing}
-                  className="px-8 py-3 rounded-xl bg-emerald-500 text-white font-bold hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base"
+                  className="px-8 py-3 rounded-xl bg-teal-500 text-black font-bold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base"
                 >
                   {finalizing ? (
                     <>

@@ -59,13 +59,13 @@ export interface SignupResponse {
 
 export const recruiterSignup = async (data: RecruiterSignupData): Promise<SignupResponse> => {
   const response = await api.post<SignupResponse>('/recruiters/signup', data);
-  
+
   // Store token and role in localStorage
   if (response.data.access_token) {
     localStorage.setItem('token', response.data.access_token);
     localStorage.setItem('role', response.data.role);
   }
-  
+
   return response.data;
 };
 
@@ -84,13 +84,13 @@ export interface CandidateSignupResponse {
 
 export const candidateSignup = async (data: CandidateSignupData): Promise<CandidateSignupResponse> => {
   const response = await api.post<CandidateSignupResponse>('/candidates/signup', data);
-  
+
   // Store token and role in localStorage
   if (response.data.access_token) {
     localStorage.setItem('token', response.data.access_token);
     localStorage.setItem('role', 'candidate');
   }
-  
+
   return response.data;
 };
 
@@ -104,6 +104,7 @@ export interface LoginResponse {
   access_token: string;
   token_type: string;
   role: string;
+  user_name: string;
 }
 
 export const login = async (data: LoginData): Promise<LoginResponse> => {
@@ -117,13 +118,14 @@ export const login = async (data: LoginData): Promise<LoginResponse> => {
       'Content-Type': 'application/x-www-form-urlencoded',
     },
   });
-  
-  // Store token and role in localStorage
+
+  // Store token, role, and user name in localStorage
   if (response.data.access_token) {
     localStorage.setItem('token', response.data.access_token);
     localStorage.setItem('role', response.data.role);
+    localStorage.setItem('userName', response.data.user_name || '');
   }
-  
+
   return response.data;
 };
 
@@ -802,7 +804,7 @@ export const textToSpeech = async (text: string): Promise<Blob> => {
 // Speech to Text - Direct call to Deepgram
 export const speechToText = async (audioBlob: Blob): Promise<string> => {
   const apiKey = import.meta.env.VITE_DEEPGRAM_API_KEY;
-  
+
   if (!apiKey) {
     console.error("Missing Deepgram API Key");
     // Fallback or throw
@@ -1159,5 +1161,199 @@ export const getCodeReviewStatus = async (submissionId: number): Promise<CodeRev
 
 export const endCodingSession = async (sessionId: string): Promise<EndCodingSessionResponse> => {
   const response = await api.post<EndCodingSessionResponse>(`/coding/session/${sessionId}/end`);
+  return response.data;
+};
+
+// =====================================================
+// DSA ROUND ANALYSIS APIs (Recruiter)
+// =====================================================
+
+export interface DSAJob {
+  id: number;
+  title: string;
+  role_level: string | null;
+  applicants: number;
+}
+
+export interface CodingResultSummary {
+  session_id: string;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_email: string | null;
+  percentage: number;
+  performance_level: string;
+  hiring_recommendation: string;
+  easy_passed: number;
+  easy_total: number;
+  medium_passed: number;
+  medium_total: number;
+  session_completed_at: string | null;
+  reviewed_by_recruiter: boolean;
+  // Security data
+  security_score: number | null;
+  security_risk_level: string | null;
+}
+
+export interface PendingCodingSession {
+  session_id: string;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_email: string | null;
+  status: string;
+  current_question_index: number;
+  started_at: string | null;
+}
+
+export interface CodingResultsListResponse {
+  job_id: number;
+  job_title: string;
+  total_completed: number;
+  total_pending: number;
+  completed_sessions: CodingResultSummary[];
+  pending_sessions: PendingCodingSession[];
+}
+
+export interface CodeQualityScore {
+  score: number;
+  note: string;
+}
+
+export interface CodingResultDetail {
+  session_id: string;
+  candidate: {
+    id: number;
+    name: string;
+    email: string | null;
+    resume_summary: string | null;
+  };
+  job: {
+    id: number;
+    title: string;
+  };
+  scores: {
+    total_score: number;
+    max_score: number;
+    percentage: number;
+    performance_level: string;
+  };
+  easy_question: {
+    score: number;
+    passed: number;
+    total: number;
+  };
+  medium_question: {
+    score: number;
+    passed: number;
+    total: number;
+  };
+  question_evaluations: Array<{
+    question_index: number;
+    question_title: string;
+    difficulty: string;
+    submitted_code: string;
+    language: string;
+    test_results: {
+      passed: number;
+      failed: number;
+      total: number;
+      visible: any[];
+      hidden: any[];
+    };
+    score: number;
+    max_score: number;
+    code_review: {
+      status: string;
+      understands_code: boolean;
+      can_optimize: boolean;
+      evaluation: any;
+      responses: any[];
+    };
+  }>;
+  analysis: {
+    overall_strengths: string[];
+    areas_for_improvement: string[];
+    technical_skills_demonstrated: string[];
+    code_quality_assessment: {
+      readability?: CodeQualityScore;
+      efficiency?: CodeQualityScore;
+      correctness?: CodeQualityScore;
+      edge_cases?: CodeQualityScore;
+    };
+  };
+  recommendation: {
+    hiring_recommendation: string;
+    executive_summary: string;
+  };
+  metadata: {
+    session_started_at: string | null;
+    session_completed_at: string | null;
+    reviewed_by_recruiter: boolean;
+    recruiter_notes: string | null;
+  };
+}
+
+// Get jobs with DSA round enabled
+export const getJobsWithDSARound = async (): Promise<DSAJob[]> => {
+  const response = await api.get<DSAJob[]>('/coding-results/jobs-with-dsa');
+  return response.data;
+};
+
+// Get coding results for a job
+export const getCodingResults = async (jobId: number): Promise<CodingResultsListResponse> => {
+  const response = await api.get<CodingResultsListResponse>(`/coding-results/${jobId}`);
+  return response.data;
+};
+
+// Get detailed coding result
+export const getCodingResultDetail = async (sessionId: string): Promise<CodingResultDetail> => {
+  const response = await api.get<CodingResultDetail>(`/coding-results/detail/${sessionId}`);
+  return response.data;
+};
+
+// Update recruiter notes for coding result
+export const updateCodingResultNotes = async (sessionId: string, notes: string): Promise<void> => {
+  await api.patch(`/coding-results/detail/${sessionId}/notes`, { notes });
+};
+
+// =====================================================
+// DSA ROUND SECURITY APIs
+// =====================================================
+
+export interface CodingSessionSecurity {
+  session_id: string;
+  candidate: {
+    id: number | null;
+    name: string;
+    email: string | null;
+  };
+  job: {
+    id: number;
+    title: string;
+  };
+  security_score: number;
+  risk_level: string;
+  metrics: {
+    looking_away_percent: number;
+    no_face_percent: number;
+    tab_hidden_percent: number;
+  };
+  event_counts: {
+    tab_switch_count: number;
+    multiple_faces_count: number;
+    fullscreen_exit_count: number;
+  };
+  timeline: Array<{
+    id: number;
+    event_type: string;
+    timestamp: number;
+    risk_added: number;
+    image_url: string | null;
+  }>;
+  summary_timeline: unknown[];
+}
+
+// Get security report for a coding session
+export const getCodingSessionSecurity = async (sessionId: string): Promise<CodingSessionSecurity> => {
+  const response = await api.get<CodingSessionSecurity>(`/coding-results/security/${sessionId}`);
   return response.data;
 };

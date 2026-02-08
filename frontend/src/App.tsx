@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import Jobs from "./pages/Jobs";
 import ResumeShortlisting from "./pages/ResumeShortlisting";
 import AIInterview from "./pages/AIInterview";
+import DSAAnalysis from "./pages/DSAAnalysis";
 import Landing from "./pages/Landing";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
@@ -53,6 +54,11 @@ const App = () => (
           <Route path="/ai-interview" element={
             <ProtectedRoute allowedRoles={["recruiter"]}>
               <AIInterview />
+            </ProtectedRoute>
+          } />
+          <Route path="/dsa-analysis" element={
+            <ProtectedRoute allowedRoles={["recruiter"]}>
+              <DSAAnalysis />
             </ProtectedRoute>
           } />
 

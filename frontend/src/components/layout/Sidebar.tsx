@@ -1,13 +1,14 @@
 import { cn } from "@/lib/utils";
-import { 
-  Home, 
-  Briefcase, 
-  Wrench, 
-  FileText, 
+import {
+  Home,
+  Briefcase,
+  Wrench,
+  FileText,
   BarChart3,
   Settings,
   HelpCircle,
-  Brain
+  Brain,
+  Code
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -16,6 +17,7 @@ const navItems = [
   { icon: Briefcase, path: "/jobs", label: "Jobs" },
   { icon: Wrench, path: "/resume-shortlisting", label: "Resume Shortlisting" },
   { icon: Brain, path: "/ai-interview", label: "AI Interview" },
+  { icon: Code, path: "/dsa-analysis", label: "DSA Analysis" },
   { icon: BarChart3, path: "/analytics", label: "Analytics" },
 ];
 
@@ -28,7 +30,7 @@ export function Sidebar() {
   const location = useLocation();
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-20 bg-sidebar flex flex-col items-center py-6 z-50">
+    <aside className="fixed left-0 top-0 h-full w-20 bg-white border-r border-gray-200 flex flex-col items-center py-6 z-50">
       {/* Logo */}
       <div className="sidebar-icon active mb-8">
         <Briefcase className="w-6 h-6 text-sidebar-primary-foreground" />

@@ -67,20 +67,20 @@ export default function Signup() {
       <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12">
         <div>
           <Link to="/landing" className="flex items-center gap-2">
-            <Rocket className="w-10 h-10 text-emerald-400" />
-            <span className="text-3xl font-bold text-white">CoCode</span>
+            <Rocket className="w-10 h-10 text-teal-600" />
+            <span className="text-3xl font-bold text-gray-900">LAVORO</span>
           </Link>
         </div>
         
         <div className="max-w-lg">
-          <h1 className="text-5xl font-bold text-emerald-950 mb-6 leading-tight">
+          <h1 className="text-4xl font-semibold text-slate-900 mb-6 leading-tight tracking-tight">
             {userType === "recruiter" ? (
-              <>Start hiring <span className="text-emerald-700">smarter</span> today</>
+              <>Start hiring <span className="text-teal-600">smarter</span> today</>
             ) : (
-              <>Find your <span className="text-emerald-700">dream job</span> today</>
+              <>Find your <span className="text-teal-600">dream job</span> today</>
             )}
           </h1>
-          <p className="text-xl text-emerald-900/80 mb-8">
+          <p className="text-lg text-slate-600 mb-8">
             {userType === "recruiter" 
               ? "Join thousands of recruiters using AI to find the best candidates faster than ever."
               : "Showcase your real skills and get matched with the right opportunities."}
@@ -88,33 +88,33 @@ export default function Signup() {
           
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-600/20 rounded-full flex items-center justify-center">
-                <ArrowRight className="w-5 h-5 text-emerald-700" />
+              <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center">
+                <ArrowRight className="w-5 h-5 text-teal-600" />
               </div>
-              <span className="text-emerald-900">
+              <span className="text-slate-700">
                 {userType === "recruiter" ? "AI-powered resume screening" : "AI-powered skill assessment"}
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-600/20 rounded-full flex items-center justify-center">
-                <ArrowRight className="w-5 h-5 text-emerald-700" />
+              <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center">
+                <ArrowRight className="w-5 h-5 text-teal-600" />
               </div>
-              <span className="text-emerald-900">
+              <span className="text-slate-700">
                 {userType === "recruiter" ? "One-click AI interviews" : "Practice with AI interviews"}
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-emerald-600/20 rounded-full flex items-center justify-center">
-                <ArrowRight className="w-5 h-5 text-emerald-700" />
+              <div className="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center">
+                <ArrowRight className="w-5 h-5 text-teal-600" />
               </div>
-              <span className="text-emerald-900">
+              <span className="text-slate-700">
                 {userType === "recruiter" ? "GitHub-verified skills" : "Showcase your GitHub projects"}
               </span>
             </div>
           </div>
         </div>
         
-        <p className="text-emerald-800/60 text-sm">© 2026 CoCode. All rights reserved.</p>
+        <p className="text-slate-500 text-sm">© 2026 LAVORO. All rights reserved.</p>
       </div>
 
       {/* Right Side - Sign Up Form */}
@@ -122,25 +122,25 @@ export default function Signup() {
         <div className={`w-full ${userType === "recruiter" ? "max-w-xl" : "max-w-md"}`}>
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center justify-center gap-2 mb-8">
-            <Rocket className="w-8 h-8 text-emerald-600" />
-            <span className="text-2xl font-bold text-emerald-900">CoCode</span>
+            <Rocket className="w-8 h-8 text-teal-600" />
+            <span className="text-2xl font-bold text-slate-900">LAVORO</span>
           </div>
 
           <div className="glass-card p-8">
             <div className="text-center mb-6">
-              <h2 className="text-3xl font-bold text-card-foreground mb-2">Create Account</h2>
-              <p className="text-muted-foreground">Start your free trial — no credit card required</p>
+              <h2 className="text-2xl font-semibold text-slate-900 mb-2">Create Account</h2>
+              <p className="text-slate-600">Start your free trial — no credit card required</p>
             </div>
 
             {/* User Type Toggle */}
-            <div className="flex bg-emerald-100/50 rounded-xl p-1 mb-6">
+            <div className="flex bg-slate-100 rounded-lg p-1 mb-6">
               <button
                 type="button"
                 onClick={() => setUserType("candidate")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg font-medium transition-all ${
+                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-md font-medium transition-all ${
                   userType === "candidate"
-                    ? "bg-white text-emerald-700 shadow-sm"
-                    : "text-emerald-600/60 hover:text-emerald-700"
+                    ? "bg-white text-teal-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <Users className="w-4 h-4" />
@@ -149,10 +149,10 @@ export default function Signup() {
               <button
                 type="button"
                 onClick={() => setUserType("recruiter")}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-lg font-medium transition-all ${
+                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-md font-medium transition-all ${
                   userType === "recruiter"
-                    ? "bg-white text-emerald-700 shadow-sm"
-                    : "text-emerald-600/60 hover:text-emerald-700"
+                    ? "bg-white text-teal-600 shadow-sm"
+                    : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <Briefcase className="w-4 h-4" />
@@ -172,34 +172,34 @@ export default function Signup() {
               {/* Two column layout for recruiter */}
               <div className={userType === "recruiter" ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "space-y-4"}>
                 <div>
-                  <label className="block text-card-foreground text-sm font-medium mb-2">Full Name</label>
+                  <label className="block text-slate-700 text-sm font-medium mb-2">Full Name</label>
                   <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/60" />
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="text"
                       name="fullName"
                       value={formData.fullName}
                       onChange={handleChange}
                       placeholder="John Doe"
-                      className="w-full bg-white/60 border border-emerald-200/50 rounded-xl py-3 pl-12 pr-4 text-card-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all"
+                      className="w-full bg-white border border-slate-200 rounded-lg py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all"
                       required
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-card-foreground text-sm font-medium mb-2">
+                  <label className="block text-slate-700 text-sm font-medium mb-2">
                     {userType === "recruiter" ? "Work Email" : "Email"}
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/60" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="email"
                       name="email"
                       value={formData.email}
                       onChange={handleChange}
                       placeholder={userType === "recruiter" ? "you@company.com" : "you@email.com"}
-                      className="w-full bg-white/60 border border-emerald-200/50 rounded-xl py-3 pl-12 pr-4 text-card-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all"
+                      className="w-full bg-white border border-slate-200 rounded-lg py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all"
                       required
                     />
                   </div>
@@ -207,16 +207,16 @@ export default function Signup() {
 
                 {userType === "recruiter" && (
                   <div>
-                    <label className="block text-card-foreground text-sm font-medium mb-2">Company Name</label>
+                    <label className="block text-slate-700 text-sm font-medium mb-2">Company Name</label>
                     <div className="relative">
-                      <Building className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/60" />
+                      <Building className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                       <input
                         type="text"
                         name="company"
                         value={formData.company}
                         onChange={handleChange}
                         placeholder="Your Company"
-                        className="w-full bg-white/60 border border-emerald-200/50 rounded-xl py-3 pl-12 pr-4 text-card-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all"
+                        className="w-full bg-white border border-slate-200 rounded-lg py-3 pl-12 pr-4 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all"
                         required
                       />
                     </div>
@@ -224,22 +224,22 @@ export default function Signup() {
                 )}
 
                 <div>
-                  <label className="block text-card-foreground text-sm font-medium mb-2">Password</label>
+                  <label className="block text-slate-700 text-sm font-medium mb-2">Password</label>
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground/60" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type={showPassword ? "text" : "password"}
                       name="password"
                       value={formData.password}
                       onChange={handleChange}
                       placeholder="••••••••"
-                      className="w-full bg-white/60 border border-emerald-200/50 rounded-xl py-3 pl-12 pr-12 text-card-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all"
+                      className="w-full bg-white border border-slate-200 rounded-lg py-3 pl-12 pr-12 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
@@ -253,22 +253,22 @@ export default function Signup() {
                   name="agreeTerms"
                   checked={formData.agreeTerms}
                   onChange={handleChange}
-                  className="mt-1 w-4 h-4 rounded border-emerald-300 bg-white/60 text-emerald-500 focus:ring-emerald-500/50"
+                  className="mt-1 w-4 h-4 rounded border-slate-300 bg-white text-teal-500 focus:ring-teal-500/50"
                   required
                 />
-                <label className="text-sm text-muted-foreground">
-                  I agree to the <a href="#" className="text-emerald-600 hover:underline font-medium">Terms of Service</a> and <a href="#" className="text-emerald-600 hover:underline font-medium">Privacy Policy</a>
+                <label className="text-sm text-slate-600">
+                  I agree to the <a href="#" className="text-teal-600 hover:underline font-medium">Terms of Service</a> and <a href="#" className="text-teal-600 hover:underline font-medium">Privacy Policy</a>
                 </label>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full py-3 rounded-xl font-semibold transition-all shadow-lg flex items-center justify-center gap-2 mt-2 ${
+                className={`w-full py-3 rounded-lg font-medium transition-all shadow-md flex items-center justify-center gap-2 mt-2 ${
                   loading
-                    ? "bg-emerald-400 cursor-not-allowed"
-                    : "bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/20 hover:shadow-emerald-600/30"
-                } text-white`}
+                    ? "bg-teal-400 cursor-not-allowed"
+                    : "bg-teal-600 hover:bg-teal-700"
+                } text-black`}
               >
                 {loading ? (
                   <>
@@ -284,9 +284,9 @@ export default function Signup() {
             </form>
 
             <div className="mt-6 text-center">
-              <p className="text-muted-foreground">
+              <p className="text-slate-600">
                 Already have an account?{" "}
-                <Link to="/landing" className="text-emerald-600 hover:underline font-medium">
+                <Link to="/landing" className="text-teal-600 hover:underline font-medium">
                   Sign in
                 </Link>
               </p>

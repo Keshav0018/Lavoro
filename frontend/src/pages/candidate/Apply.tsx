@@ -162,10 +162,10 @@ export default function Apply() {
       <header className="fixed top-0 left-0 right-0 z-50 bg-black/20 backdrop-blur-xl border-b border-white/20">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link to="/landing" className="flex items-center gap-2">
-            <Rocket className="w-8 h-8 text-emerald-400" />
-            <span className="text-2xl font-bold text-white">CoCode</span>
+            <Rocket className="w-8 h-8 text-teal-400" />
+            <span className="text-2xl font-bold text-gray-900">LAVORO</span>
           </Link>
-          <Link to="/me" className="text-white/80 hover:text-white transition-colors">
+          <Link to="/me" className="text-black/80 hover:text-black transition-colors">
             My Applications
           </Link>
         </div>
@@ -177,7 +177,7 @@ export default function Apply() {
           {/* Back Link */}
           <Link 
             to="/landing" 
-            className="inline-flex items-center gap-2 text-white/70 hover:text-white mb-6 transition-colors"
+            className="inline-flex items-center gap-2 text-black/70 hover:text-black mb-6 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Jobs
@@ -186,7 +186,7 @@ export default function Apply() {
           {/* Job Info Card */}
           <div className="glass-card p-8 mb-8">
             <h1 className="text-3xl font-bold text-card-foreground mb-2">{job.title}</h1>
-            <p className="text-lg text-emerald-600 font-medium mb-4">{job.company}</p>
+            <p className="text-lg text-teal-600 font-medium mb-4">{job.company}</p>
             <p className="text-muted-foreground mb-6">{job.description}</p>
             
             {/* Skills */}
@@ -194,7 +194,7 @@ export default function Apply() {
               {job.skills.map((skill) => (
                 <span
                   key={skill}
-                  className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm font-medium"
+                  className="px-3 py-1 bg-teal-100 text-teal-700 rounded-full text-sm font-medium"
                 >
                   {skill}
                 </span>
@@ -203,17 +203,17 @@ export default function Apply() {
 
             {/* Apply Button */}
             {isSuccess ? (
-              <div className="flex items-center gap-3 text-emerald-600 bg-emerald-50 rounded-xl px-6 py-4">
+              <div className="flex items-center gap-3 text-teal-600 bg-teal-50 rounded-xl px-6 py-4">
                 <CheckCircle className="w-6 h-6" />
                 <div>
                   <p className="font-semibold">Application submitted successfully!</p>
-                  <p className="text-sm text-emerald-600/80">You can track your status in <Link to="/me" className="underline font-medium">My Applications</Link></p>
+                  <p className="text-sm text-teal-600/80">You can track your status in <Link to="/me" className="underline font-medium">My Applications</Link></p>
                 </div>
               </div>
             ) : (
               <button
                 onClick={() => setIsModalOpen(true)}
-                className="w-full bg-emerald-500 hover:bg-emerald-600 text-white py-4 rounded-xl font-semibold text-lg transition-all shadow-lg shadow-emerald-500/20 hover:shadow-emerald-600/30"
+                className="w-full bg-teal-500 hover:bg-teal-600 text-black py-4 rounded-xl font-semibold text-lg transition-all shadow-lg shadow-teal-500/20 hover:shadow-teal-600/30"
               >
                 Apply Now
               </button>
@@ -254,10 +254,10 @@ export default function Apply() {
                 onDrop={handleDrop}
                 className={`border-2 border-dashed rounded-xl p-8 text-center transition-all cursor-pointer ${
                   isDragging
-                    ? "border-emerald-500 bg-emerald-50"
+                    ? "border-teal-500 bg-teal-50"
                     : file
-                    ? "border-emerald-400 bg-emerald-50"
-                    : "border-emerald-200 hover:border-emerald-300 bg-white/50"
+                    ? "border-teal-400 bg-teal-50"
+                    : "border-teal-200 hover:border-teal-300 bg-white/50"
                 }`}
               >
                 <input
@@ -270,7 +270,7 @@ export default function Apply() {
                 <label htmlFor="resume-upload" className="cursor-pointer">
                   {file ? (
                     <div className="flex items-center justify-center gap-3">
-                      <FileText className="w-8 h-8 text-emerald-600" />
+                      <FileText className="w-8 h-8 text-teal-600" />
                       <div className="text-left">
                         <p className="font-medium text-card-foreground">{file.name}</p>
                         <p className="text-sm text-muted-foreground">
@@ -289,7 +289,7 @@ export default function Apply() {
                     </div>
                   ) : (
                     <>
-                      <Upload className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
+                      <Upload className="w-12 h-12 text-teal-400 mx-auto mb-3" />
                       <p className="text-card-foreground font-medium mb-1">
                         Drag & drop your resume here
                       </p>
@@ -306,17 +306,17 @@ export default function Apply() {
             <div className="flex gap-3">
               <button
                 onClick={closeModal}
-                className="flex-1 py-3 rounded-xl font-medium border border-emerald-200 text-card-foreground hover:bg-emerald-50 transition-colors"
+                className="flex-1 py-3 rounded-xl font-medium border border-teal-200 text-card-foreground hover:bg-teal-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting || !file}
-                className={`flex-1 py-3 rounded-xl font-semibold text-white transition-all ${
+                className={`flex-1 py-3 rounded-xl font-semibold text-black transition-all ${
                   isSubmitting || !file
-                    ? "bg-emerald-300 cursor-not-allowed"
-                    : "bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-500/20"
+                    ? "bg-teal-300 cursor-not-allowed"
+                    : "bg-teal-500 hover:bg-teal-600 shadow-lg shadow-teal-500/20"
                 }`}
               >
                 {isSubmitting ? "Submitting..." : "Submit Application"}

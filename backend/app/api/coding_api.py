@@ -13,6 +13,8 @@ from app.core.auth import create_access_token, get_current_user
 from app.models.coding_session_model import CodingSession
 from app.models.code_submission_model import CodeSubmission
 from app.models.job_application_model import JobApplication
+from app.models.interview_events_model import InterviewEvent
+from app.models.interview_security_report_model import InterviewSecurityReport
 
 router = APIRouter(prefix="/coding", tags=["Coding"])
 
@@ -573,8 +575,11 @@ def end_coding_session(
     """
     Explicitly end a coding session.
     Updates session and application status.
+    Generates a coding report for recruiter review.
     """
+    print(f"END_CODING_SESSION CALLED - session_id: {session_id}")
     candidate = current_user["user"]
+    print(f"Candidate: {candidate.name} (ID: {candidate.id})")
     
     session = db.query(CodingSession).filter(
         CodingSession.session_id == session_id,
@@ -584,12 +589,12 @@ def end_coding_session(
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     
-    if session.status == "completed":
-        return {
-            "message": "Session already completed",
-            "session_id": session_id,
-            "status": session.status,
-        }
+    # if session.status == "completed":
+    #     return {
+    #         "message": "Session already completed",
+    #         "session_id": session_id,
+    #         "status": session.status,
+    #     }
     
     # Mark session as completed
     session.status = "completed"
@@ -603,7 +608,7 @@ def end_coding_session(
     if application:
         application.coding_round_status = "completed"
     
-    # Get submission counts
+    # Get submissions
     submissions = db.query(CodeSubmission).filter(
         CodeSubmission.coding_session_id == session.id
     ).all()
@@ -612,6 +617,86 @@ def end_coding_session(
     
     db.commit()
     
+    # ── Generate security report ───────────────────────────────────────────
+    try:
+        duration_ms = 0
+        if session.started_at and session.completed_at:
+            duration_ms = (session.completed_at - session.started_at).total_seconds() * 1000
+        analyze_coding_security(db, session_id, duration_ms)
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Failed to generate security report: {e}")
+    
+    # ── Generate coding report ─────────────────────────────────────────────
+    try:
+        from app.services.coding_report_generator import generate_coding_report
+        from app.models.coding_result_model import CodingResult
+        from app.models.job_model import Job
+        
+        # Get job details
+        job = db.query(Job).filter(Job.id == session.job_id).first()
+        
+        # Prepare submissions data
+        submissions_data = []
+        for sub in submissions:
+            submissions_data.append({
+                "question_index": sub.question_index,
+                "candidate_code": sub.candidate_code,
+                "language": sub.language,
+                "test_results": json.loads(sub.test_results) if isinstance(sub.test_results, str) else sub.test_results,
+                "ai_interview_status": sub.ai_interview_status,
+                "ai_evaluation": sub.ai_evaluation,
+                "ai_responses": sub.ai_responses,
+            })
+        
+        # Generate report
+        report = generate_coding_report(
+            session_id=session.session_id,
+            candidate_name=candidate.name,
+            candidate_email=candidate.email,
+            job_title=job.title if job else "Unknown",
+            submissions=submissions_data,
+            questions=questions,
+            session_started_at=session.started_at,
+        )
+        print(report)
+        # Save report to database
+        coding_result = CodingResult(
+            session_id=session.session_id,
+            candidate_id=candidate.id,
+            job_id=session.job_id,
+            application_id=session.application_id,
+            candidate_name=candidate.name,
+            candidate_email=candidate.email,
+            job_title=job.title if job else "Unknown",
+            total_score=report["total_score"],
+            max_score=report["max_score"],
+            percentage=report["percentage"],
+            performance_level=report["performance_level"],
+            easy_score=report["easy_score"],
+            easy_passed=report["easy_passed"],
+            easy_total=report["easy_total"],
+            medium_score=report["medium_score"],
+            medium_passed=report["medium_passed"],
+            medium_total=report["medium_total"],
+            question_evaluations=report["question_evaluations"],
+            overall_strengths=report["overall_strengths"],
+            areas_for_improvement=report["areas_for_improvement"],
+            technical_skills_demonstrated=report["technical_skills_demonstrated"],
+            code_quality_assessment=report["code_quality_assessment"],
+            hiring_recommendation=report["hiring_recommendation"],
+            executive_summary=report["executive_summary"],
+            session_started_at=session.started_at,
+        )
+        
+        db.add(coding_result)
+        db.commit()
+        
+    except Exception as e:
+        # Log error but don't fail the endpoint
+        import logging
+        logging.getLogger(__name__).error(f"Failed to generate coding report: {e}")
+    
     return {
         "message": "Coding session completed successfully",
         "session_id": session_id,
@@ -619,3 +704,179 @@ def end_coding_session(
         "questions_answered": len(submissions),
         "total_questions": len(questions),
     }
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# CODING ROUND SECURITY ANALYSIS
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def analyze_coding_security(db, session_id: str, coding_duration_ms: float):
+    """
+    Analyze security/proctoring events for a coding session.
+    Processes copy/paste, tab switches, face detection, and other events.
+    Saves to InterviewSecurityReport using session_id as interview_id.
+    """
+    if coding_duration_ms <= 0:
+        coding_duration_ms = 1  # Avoid division by zero
+
+    # Query events for this coding session (using session_id as interview_id)
+    events = db.query(InterviewEvent).filter(
+        InterviewEvent.interview_id == session_id
+    ).order_by(InterviewEvent.timestamp).all()
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # METRICS INITIALIZATION
+    # ─────────────────────────────────────────────────────────────────────────
+    looking_away_ms = 0
+    no_face_ms = 0
+    tab_hidden_ms = 0
+
+    tab_switch_count = 0
+    multiple_faces_count = 0
+    fullscreen_exit_count = 0
+    
+    # Copy/paste tracking (new for coding rounds)
+    copy_count = 0
+    paste_count = 0
+    cut_count = 0
+
+    timeline = []
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # EVENT PROCESSING
+    # ─────────────────────────────────────────────────────────────────────────
+    for event in events:
+        timeline.append({
+            "timestamp": event.timestamp,
+            "event_type": event.event_type,
+            "risk_added": event.risk_added,
+            "image_url": event.image_path or ""
+        })
+
+        if event.event_type == "looking_away":
+            looking_away_ms += 3500
+
+        elif event.event_type == "no_face":
+            no_face_ms += 1500
+
+        elif event.event_type == "tab_switch":
+            tab_switch_count += 1
+            tab_hidden_ms += 2000
+
+        elif event.event_type == "multiple_faces":
+            multiple_faces_count += 1
+
+        elif event.event_type == "fullscreen_exit":
+            fullscreen_exit_count += 1
+            
+        # Copy/paste events for coding round
+        elif event.event_type == "copy_attempt":
+            copy_count += 1
+            
+        elif event.event_type == "paste_attempt":
+            paste_count += 1
+            
+        elif event.event_type == "cut_attempt":
+            cut_count += 1
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # NORMALIZED RATIOS
+    # ─────────────────────────────────────────────────────────────────────────
+    looking_away_ratio = looking_away_ms / coding_duration_ms
+    no_face_ratio = no_face_ms / coding_duration_ms
+    tab_hidden_ratio = tab_hidden_ms / coding_duration_ms
+
+    # Saturation
+    looking_away_ratio = min(looking_away_ratio, 0.25)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # VISUAL RISK
+    # ─────────────────────────────────────────────────────────────────────────
+    visual_risk = (
+        looking_away_ratio * 0.4 +
+        no_face_ratio * 0.3 +
+        multiple_faces_count * 0.1
+    )
+    visual_risk = min(visual_risk, 0.35)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # BROWSER RISK
+    # ─────────────────────────────────────────────────────────────────────────
+    browser_risk = (
+        tab_hidden_ratio * 0.6 +
+        tab_switch_count * 0.05 +
+        fullscreen_exit_count * 0.08
+    )
+
+    # Pattern amplification
+    if tab_switch_count >= 5:
+        browser_risk *= 1.4
+    elif tab_switch_count >= 3:
+        browser_risk *= 1.25
+
+    # Time-based escalation
+    if tab_hidden_ratio > 0.05:
+        browser_risk *= 1.2
+
+    browser_risk = min(browser_risk, 0.50)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # COPY/PASTE RISK (specific to coding rounds)
+    # ─────────────────────────────────────────────────────────────────────────
+    copy_paste_risk = (
+        copy_count * 0.02 +
+        paste_count * 0.03 +
+        cut_count * 0.01
+    )
+    
+    # Pattern amplification for frequent paste
+    if paste_count >= 5:
+        copy_paste_risk *= 1.4
+    elif paste_count >= 3:
+        copy_paste_risk *= 1.2
+    
+    copy_paste_risk = min(copy_paste_risk, 0.30)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # TOTAL RISK
+    # ─────────────────────────────────────────────────────────────────────────
+    total_risk = (visual_risk * 0.35) + (browser_risk * 0.40) + (copy_paste_risk * 0.25)
+    total_risk = min(total_risk, 1)
+
+    security_score = round((1 - total_risk) * 100, 2)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # RISK LEVEL
+    # ─────────────────────────────────────────────────────────────────────────
+    if security_score < 40:
+        risk_level = "HIGH_RISK"
+    elif security_score < 60:
+        risk_level = "SUSPICIOUS"
+    elif security_score < 80:
+        risk_level = "MILD"
+    else:
+        risk_level = "SECURE"
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # STORE RESULT
+    # ─────────────────────────────────────────────────────────────────────────
+    report = InterviewSecurityReport(
+        interview_id=session_id,  # Using session_id as interview_id
+        security_score=security_score,
+        risk_level=risk_level,
+
+        looking_away_percent=round(looking_away_ratio * 100, 2),
+        no_face_percent=round(no_face_ratio * 100, 2),
+        tab_hidden_percent=round(tab_hidden_ratio * 100, 2),
+
+        tab_switch_count=tab_switch_count,
+        multiple_faces_count=multiple_faces_count,
+        fullscreen_exit_count=fullscreen_exit_count,
+
+        timeline=timeline
+    )
+
+    db.add(report)
+    db.commit()
+
+    return report
