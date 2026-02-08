@@ -44,6 +44,7 @@ class CodeSubmission(Base):
     ai_responses = Column(JSON, nullable=True)  # Array of Q&A exchanges with AI
     ai_evaluation = Column(JSON, nullable=True)  # Final assessment: understands_code, can_optimize, scores, feedback
     
+    
     # Timestamp
     submitted_at = Column(TIMESTAMP, server_default=func.now())
 

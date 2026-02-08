@@ -398,6 +398,7 @@ export interface MyApplicationJob {
 export interface MyApplication {
   application_id: number;
   status: string;
+  coding_round_status: string;  // "pending" | "in_progress" | "completed"
   applied_at: string | null;
   resume_id: number;
   job: MyApplicationJob;
@@ -1104,6 +1105,10 @@ export interface CodeReviewStartResponse {
   interview_id: string;
   speech_text: string;
   next_action: string;
+  // Fields for immediate completion (template/no code case)
+  interview_complete?: boolean;
+  next_question_index?: number;
+  coding_round_complete?: boolean;
 }
 
 export interface CodeReviewAnswerResponse {
@@ -1112,6 +1117,10 @@ export interface CodeReviewAnswerResponse {
   next_action: string;
   interview_complete: boolean;
   evaluation: any | null;
+  // New fields for auto-progression
+  next_question_index: number;
+  session_status: string;
+  coding_round_complete: boolean;
 }
 
 export interface CodeReviewStatusResponse {
@@ -1120,6 +1129,14 @@ export interface CodeReviewStatusResponse {
   responses: any[];
   evaluation: any | null;
   interview_id: string | null;
+}
+
+export interface EndCodingSessionResponse {
+  message: string;
+  session_id: string;
+  status: string;
+  questions_answered?: number;
+  total_questions?: number;
 }
 
 export const startCodeReviewInterview = async (submissionId: number): Promise<CodeReviewStartResponse> => {
@@ -1137,5 +1154,10 @@ export const submitCodeReviewAnswer = async (submissionId: number, answer: strin
 
 export const getCodeReviewStatus = async (submissionId: number): Promise<CodeReviewStatusResponse> => {
   const response = await api.get<CodeReviewStatusResponse>(`/coding/interview/status/${submissionId}`);
+  return response.data;
+};
+
+export const endCodingSession = async (sessionId: string): Promise<EndCodingSessionResponse> => {
+  const response = await api.post<EndCodingSessionResponse>(`/coding/session/${sessionId}/end`);
   return response.data;
 };

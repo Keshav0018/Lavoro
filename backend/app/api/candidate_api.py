@@ -286,6 +286,7 @@ def get_my_applications(
         result.append({
             "application_id": application.id,
             "status": application.status,
+            "coding_round_status": application.coding_round_status if hasattr(application, 'coding_round_status') else "pending",
             "applied_at": application.created_at.isoformat() if application.created_at else None,
             "resume_id": application.resume_id,
             "company_name": recruiter.company_name,
@@ -308,6 +309,7 @@ def get_my_applications(
         })
 
     print(result[0].get("job").get("dsa_round"),result[0].get("status"))
+    print(result[0].get("coding_round_status"))
 
     return {
         "total_applications": len(result),

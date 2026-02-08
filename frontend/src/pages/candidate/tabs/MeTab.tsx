@@ -5,7 +5,8 @@ import {
   CheckCircle, 
   Loader2, 
   ExternalLink,
-  Play
+  Play,
+  Code
 } from "lucide-react";
 import { getMyApplications, checkGitHubStatus, MyApplication } from "@/api";
 import { useToast } from "@/hooks/use-toast";
@@ -17,9 +18,40 @@ const statusConfig: Record<string, { label: string; color: string; bgColor: stri
   shortlisted: { label: "Selected for AI Interview", color: "text-emerald-700", bgColor: "bg-emerald-100", borderColor: "border-emerald-300" },
   "resume shortlisted for ai interview": { label: "Selected for AI Interview", color: "text-teal-700", bgColor: "bg-teal-50", borderColor: "border-teal-200" },
   ai_interview_done: { label: "AI Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100", borderColor: "border-blue-300" },
+  coding_round_done: { label: "Coding Round Completed", color: "text-purple-700", bgColor: "bg-purple-100", borderColor: "border-purple-300" },
+  both_completed: { label: "All Rounds Completed", color: "text-indigo-700", bgColor: "bg-indigo-100", borderColor: "border-indigo-300" },
   interview_completed: { label: "Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100", borderColor: "border-blue-300" },
   rejected: { label: "Rejected", color: "text-red-600", bgColor: "bg-red-50", borderColor: "border-red-200" },
   hired: { label: "Hired", color: "text-emerald-600", bgColor: "bg-emerald-50", borderColor: "border-emerald-300" },
+};
+
+// Helper function to determine smart status
+const getSmartStatus = (app: MyApplication) => {
+  const aiDone = app.status === "ai_interview_done" || app.status === "interview_completed";
+  const codingDone = app.coding_round_status === "completed";
+  const hasDsaRound = app.job.dsa_round === true;
+  
+  // Both rounds completed
+  if (aiDone && codingDone && hasDsaRound) {
+    return statusConfig.both_completed;
+  }
+  
+  // AI interview done, no DSA round required
+  if (aiDone && !hasDsaRound) {
+    return statusConfig.ai_interview_done;
+  }
+  
+  // Only coding round done (AI still pending)
+  if (codingDone && !aiDone) {
+    return statusConfig.coding_round_done;
+  }
+  
+  // AI done but coding pending
+  if (aiDone && hasDsaRound && !codingDone) {
+    return statusConfig.ai_interview_done;
+  }
+  
+  return statusConfig[app.status as ApplicationStatus] || statusConfig.applied;
 };
 
 export default function MeTab() {
@@ -102,7 +134,14 @@ export default function MeTab() {
                 </tr>
               ) : (
                 applications.map((app) => {
-                  const status = statusConfig[app.status as ApplicationStatus] || statusConfig.applied;
+                  const status = getSmartStatus(app);
+                  const aiDone = app.status === "ai_interview_done" || app.status === "interview_completed";
+                  const codingDone = app.coding_round_status === "completed";
+                  const hasDsaRound = app.job.dsa_round === true;
+                  const needsAiInterview = app.status === "shortlisted" || app.status === "resume shortlisted for ai interview";
+                  const needsCodingRound = hasDsaRound && !codingDone && aiDone;
+                  const allDone = (aiDone && !hasDsaRound) || (aiDone && codingDone && hasDsaRound);
+                  
                   return (
                     <tr key={app.application_id} className="border-b border-emerald-100/30 last:border-0">
                       <td className="py-4 px-6 text-center text-card-foreground font-medium">{app.job.title}</td>
@@ -114,25 +153,35 @@ export default function MeTab() {
                         </span>
                       </td>
                       <td className="py-4 px-6 text-center">
-                        {app.status === "shortlisted" || app.status === "resume shortlisted for ai interview" ? (
+                        {needsAiInterview ? (
                           <div className="flex flex-col gap-2">
                             <button
                               onClick={() => navigate(`/candidate/interview/${app.job.id}`)}
                               className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors text-sm w-full justify-center"
                             >
                               <Play className="w-4 h-4" />
-                              Start Interview
+                              Start AI Interview
                             </button>
-                            {app.job.dsa_round && (
+                            {hasDsaRound && (
                               <button
                                 onClick={() => navigate(`/candidate/coding-round/${app.job.id}`)}
-                                className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-medium transition-colors text-sm w-full justify-center shadow-sm"
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors text-sm w-full justify-center shadow-sm"
                               >
-                                <Play className="w-4 h-4" />
+                                <Code className="w-4 h-4" />
                                 Start Coding Round
                               </button>
                             )}
                           </div>
+                        ) : needsCodingRound ? (
+                          <button
+                            onClick={() => navigate(`/candidate/coding-round/${app.job.id}`)}
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors text-sm"
+                          >
+                            <Code className="w-4 h-4" />
+                            Start Coding Round
+                          </button>
+                        ) : allDone ? (
+                          <span className="text-emerald-600 font-medium">✓ Completed</span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}

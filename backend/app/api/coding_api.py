@@ -369,6 +369,9 @@ def start_code_review_interview(
     question = questions[submission.question_index]
     test_results = json.loads(submission.test_results) if isinstance(submission.test_results, str) else submission.test_results
     
+    # Determine if this is the last question
+    is_last_question = submission.question_index >= len(questions) - 1
+    
     # Create initial state
     state = create_code_review_state(
         submission_id=submission.id,
@@ -378,14 +381,44 @@ def start_code_review_interview(
         submitted_code=submission.candidate_code,
         language=submission.language,
         test_results=test_results,
+        is_last_question=is_last_question,
     )
     
     # Process first event (analyze code)
     result = process_code_review_event(state, answer=None)
     
+    # Check if interview is complete on first call (template/no code case)
+    interview_complete = result.get("interview_complete", False)
+    coding_round_complete = False
+    next_question_index = submission.question_index + 1
+    
+    if interview_complete:
+        # Mark submission as completed immediately
+        submission.ai_interview_status = "completed"
+        submission.ai_evaluation = result.get("evaluation")
+        
+        # Check if this was the last question
+        if is_last_question:
+            coding_round_complete = True
+            session.status = "completed"
+            from sqlalchemy.sql import func
+            session.completed_at = func.now()
+            
+            # Update JobApplication coding_round_status
+            application = db.query(JobApplication).filter(
+                JobApplication.id == session.application_id
+            ).first()
+            if application:
+                application.coding_round_status = "completed"
+        else:
+            # Move session to next question
+            session.current_question_index = submission.question_index + 1
+            next_question_index = session.current_question_index
+    
     # Update submission with initial state
     submission.ai_interview_state = result["state"]
-    submission.ai_interview_status = "in_progress"
+    if not interview_complete:
+        submission.ai_interview_status = "in_progress"
     submission.ai_responses = []
     
     db.commit()
@@ -395,6 +428,10 @@ def start_code_review_interview(
         "interview_id": result["state"]["interview_id"],
         "speech_text": result["speech_text"],
         "next_action": result["next_action"],
+        # Fields for auto-progression (template/no code case)
+        "interview_complete": interview_complete,
+        "next_question_index": next_question_index,
+        "coding_round_complete": coding_round_complete,
     }
 
 
@@ -410,7 +447,7 @@ def submit_code_review_answer(
     """
     candidate = current_user["user"]
     
-    # Get submission
+    # Get submission with session
     submission = db.query(CodeSubmission).join(CodingSession).filter(
         CodeSubmission.id == request.submission_id,
         CodingSession.candidate_id == candidate.id
@@ -424,6 +461,11 @@ def submit_code_review_answer(
     
     if not submission.ai_interview_state:
         raise HTTPException(status_code=400, detail="Interview not started")
+    
+    # Get the coding session
+    session = db.query(CodingSession).filter(
+        CodingSession.id == submission.coding_session_id
+    ).first()
     
     # Restore state
     state = submission.ai_interview_state
@@ -441,14 +483,43 @@ def submit_code_review_answer(
             "timestamp": str(json.loads(json.dumps({"time": str(uuid.uuid4())})))
         })
         submission.ai_responses = responses
+        print(submission.ai_responses)
     
     # Update state
     submission.ai_interview_state = result["state"]
+    
+    # Initialize response fields
+    coding_round_complete = False
+    next_question_index = session.current_question_index
+    session_status = session.status
     
     # Mark completed if done
     if result["interview_complete"]:
         submission.ai_interview_status = "completed"
         submission.ai_evaluation = result["evaluation"]
+        
+        # Parse questions to check if this was the last one
+        questions = json.loads(session.questions) if isinstance(session.questions, str) else session.questions
+        
+        # Check if this is the last question (index 1 for 2-question session)
+        if submission.question_index >= len(questions) - 1:
+            # This was the last question - coding round is complete
+            coding_round_complete = True
+            session.status = "completed"
+            session_status = "completed"
+            from sqlalchemy.sql import func
+            session.completed_at = func.now()
+            
+            # Update JobApplication coding_round_status
+            application = db.query(JobApplication).filter(
+                JobApplication.id == session.application_id
+            ).first()
+            if application:
+                application.coding_round_status = "completed"
+        else:
+            # Move to next question
+            session.current_question_index = submission.question_index + 1
+            next_question_index = session.current_question_index
     
     db.commit()
     
@@ -458,6 +529,10 @@ def submit_code_review_answer(
         "next_action": result["next_action"],
         "interview_complete": result["interview_complete"],
         "evaluation": result["evaluation"] if result["interview_complete"] else None,
+        # New fields for auto-progression
+        "next_question_index": next_question_index,
+        "session_status": session_status,
+        "coding_round_complete": coding_round_complete,
     }
 
 
@@ -486,4 +561,61 @@ def get_code_review_status(
         "responses": submission.ai_responses or [],
         "evaluation": submission.ai_evaluation,
         "interview_id": submission.ai_interview_state.get("interview_id") if submission.ai_interview_state else None,
+    }
+
+
+@router.post("/session/{session_id}/end")
+def end_coding_session(
+    session_id: str,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    """
+    Explicitly end a coding session.
+    Updates session and application status.
+    """
+    candidate = current_user["user"]
+    
+    session = db.query(CodingSession).filter(
+        CodingSession.session_id == session_id,
+        CodingSession.candidate_id == candidate.id
+    ).first()
+    
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    if session.status == "completed":
+        return {
+            "message": "Session already completed",
+            "session_id": session_id,
+            "status": session.status,
+        }
+    
+    # Mark session as completed
+    session.status = "completed"
+    from sqlalchemy.sql import func
+    session.completed_at = func.now()
+    
+    # Update JobApplication coding_round_status
+    application = db.query(JobApplication).filter(
+        JobApplication.id == session.application_id
+    ).first()
+    if application:
+        application.coding_round_status = "completed"
+    
+    # Get submission counts
+    submissions = db.query(CodeSubmission).filter(
+        CodeSubmission.coding_session_id == session.id
+    ).all()
+    
+    questions = json.loads(session.questions) if isinstance(session.questions, str) else session.questions
+    
+    db.commit()
+    
+    return {
+        "message": "Coding session completed successfully",
+        "session_id": session_id,
+        "status": "completed",
+        "questions_answered": len(submissions),
+        "total_questions": len(questions),
     }

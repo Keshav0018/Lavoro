@@ -9,7 +9,8 @@ import {
   Briefcase,
   Calendar,
   Clock,
-  FileText
+  FileText,
+  Code
 } from "lucide-react";
 import { getMyApplications, checkGitHubStatus, MyApplication } from "@/api";
 import { useToast } from "@/hooks/use-toast";
@@ -28,9 +29,55 @@ const statusConfig: Record<string, { label: string; color: string; bgColor: stri
   shortlisted: { label: "Selected for AI Interview", color: "text-emerald-700", bgColor: "bg-emerald-100" },
   "resume shortlisted for ai interview": { label: "Selected for AI Interview", color: "text-emerald-700", bgColor: "bg-emerald-100" },
   ai_interview_done: { label: "AI Interview Completed", color: "text-blue-700", bgColor: "bg-blue-100" },
+  coding_round_done: { label: "Coding Round Completed", color: "text-purple-700", bgColor: "bg-purple-100" },
+  both_completed: { label: "All Rounds Completed", color: "text-indigo-700", bgColor: "bg-indigo-100" },
   interview_completed: { label: "Interview Completed", color: "text-indigo-700", bgColor: "bg-indigo-100" },
   rejected: { label: "Rejected", color: "text-red-700", bgColor: "bg-red-100" },
   hired: { label: "Hired", color: "text-purple-700", bgColor: "bg-purple-100" },
+};
+
+// Helper function to determine smart status
+const getSmartStatus = (app: MyApplication) => {
+  const aiDone = app.status === "ai_interview_done" || app.status === "interview_completed";
+  const codingDone = app.coding_round_status === "completed";
+  const hasDsaRound = app.job.dsa_round === true;  // Explicit boolean check
+  
+  // Debug logging
+  console.log("Smart status check:", {
+    status: app.status,
+    coding_round_status: app.coding_round_status,
+    dsa_round: app.job.dsa_round,
+    aiDone,
+    codingDone,
+    hasDsaRound
+  });
+  
+  // Both rounds completed
+  if (aiDone && codingDone && hasDsaRound) {
+    console.log("Returning: both_completed");
+    return statusConfig.both_completed;
+  }
+  
+  // AI interview done, no DSA round required
+  if (aiDone && !hasDsaRound) {
+    console.log("Returning: ai_interview_done (no DSA)");
+    return statusConfig.ai_interview_done;
+  }
+  
+  // Only coding round done (AI still pending)
+  if (codingDone && !aiDone) {
+    console.log("Returning: coding_round_done");
+    return statusConfig.coding_round_done;
+  }
+  
+  // AI done but coding pending
+  if (aiDone && hasDsaRound && !codingDone) {
+    console.log("Returning: ai_interview_done (coding pending)");
+    return statusConfig.ai_interview_done;
+  }
+  
+  console.log("Returning: default status", app.status);
+  return statusConfig[app.status as ApplicationStatus] || statusConfig.applied;
 };
 
 export default function Me() {
@@ -136,7 +183,13 @@ export default function Me() {
             /* Applications Grid */
             <div className="space-y-4 mb-8">
               {applications.map((app) => {
-                const status = statusConfig[app.status as ApplicationStatus] || statusConfig.applied;
+                const status = getSmartStatus(app);
+                const aiDone = app.status === "ai_interview_done" || app.status === "interview_completed";
+                const codingDone = app.coding_round_status === "completed";
+                const hasDsaRound = app.job.dsa_round;
+                const needsAiInterview = app.status === "shortlisted" || app.status === "resume shortlisted for ai interview";
+                const needsCodingRound = hasDsaRound && !codingDone && aiDone;
+                
                 return (
                   <div
                     key={app.application_id}
@@ -162,6 +215,15 @@ export default function Me() {
                               <span>{app.job.experience_min}-{app.job.experience_max} years exp</span>
                               <span>•</span>
                               <span className="capitalize">{app.job.difficulty}</span>
+                              {hasDsaRound && (
+                                <>
+                                  <span>•</span>
+                                  <span className="flex items-center gap-1 text-purple-400">
+                                    <Code className="w-4 h-4" />
+                                    DSA Round
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -193,6 +255,17 @@ export default function Me() {
                         >
                           {status.label}
                         </span>
+                        {/* Show sub-status indicators */}
+                        {hasDsaRound && (
+                          <div className="flex gap-2 text-xs">
+                            <span className={aiDone ? "text-emerald-400" : "text-white/40"}>
+                              AI {aiDone ? "✓" : "○"}
+                            </span>
+                            <span className={codingDone ? "text-purple-400" : "text-white/40"}>
+                              Coding {codingDone ? "✓" : "○"}
+                            </span>
+                          </div>
+                        )}
                         <span className="flex items-center gap-1 text-sm text-white/50">
                           <Calendar className="w-4 h-4" />
                           Applied {formatDate(app.applied_at)}
@@ -200,21 +273,31 @@ export default function Me() {
                       </div>
 
                       {/* Action */}
-                      <div className="ml-16 md:ml-0">
-                        {(app.status === "shortlisted" || app.status === "resume shortlisted for ai interview") ? (
+                      <div className="ml-16 md:ml-0 flex flex-col gap-2">
+                        {needsAiInterview && (
                           <Link
                             to={`/interview/${app.application_id}`}
                             className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors text-sm"
                           >
-                            Start Interview
+                            Start AI Interview
                           </Link>
-                        ) : (
+                        )}
+                        {needsCodingRound && (
+                          <Link
+                            to={`/coding/${app.job.id}`}
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-medium transition-colors text-sm"
+                          >
+                            <Code className="w-4 h-4" />
+                            Start Coding Round
+                          </Link>
+                        )}
+                        {!needsAiInterview && !needsCodingRound && (
                           <button
                             disabled
                             className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 text-white/50 rounded-lg font-medium text-sm cursor-not-allowed"
                           >
                             <FileText className="w-4 h-4" />
-                            View Details
+                            {aiDone && codingDone ? "Completed" : aiDone && !hasDsaRound ? "Completed" : "View Details"}
                           </button>
                         )}
                       </div>

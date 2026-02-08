@@ -1,16 +1,17 @@
 """
-AI-Powered Code Review Interview Agent
+AI-Powered DSA Interview Agent
 ======================================
-Conversational agent that reviews submitted code and asks clarifying questions.
+Conversational agent that interviews candidates on their DSA solution.
 
 FLOW:
     __start__ → entry_router → analyze_code | evaluate_answer → ask_question | wrap_up
 
 DESIGN PRINCIPLES:
     1. One invoke() = one decision, returns immediately
-    2. State is a flat dict — serializable
+    2. Check if code is empty/template - if yes, end immediately
     3. Adapts questions based on candidate's understanding
     4. Max 2-3 exchanges per topic before moving on
+    5. Only wrap up with "thanks" if multiple questions asked
 """
 
 from typing import TypedDict, Literal, Dict, Any, Optional, List
@@ -39,12 +40,15 @@ class CodeReviewState(TypedDict):
     submitted_code: str
     language: str
     test_results: dict  # {passed, failed, total}
+    is_last_question: bool  # True if this is the final question in the session
     
     # --- progress ---
     phase: Literal["analyze", "questioning", "complete"]
+    topics: Optional[List[str]]  # List of topics to discuss
     current_topic: Optional[str]  # "approach" | "optimization" | "complexity"
     topic_index: int  # 0, 1, 2
     exchange_count: int  # How many Q&A for current topic
+    total_questions_asked: int  # Total questions in interview
     
     # --- current turn ---
     current_question: Optional[str]
@@ -89,22 +93,82 @@ def extract_json_from_response(text: str) -> dict:
     raise json.JSONDecodeError("No valid JSON found", text, 0)
 
 
+def is_empty_or_template_code(code: str, language: str) -> bool:
+    """Check if code is empty or just template/boilerplate."""
+    if not code or not code.strip():
+        return True
+    
+    # Remove comments and whitespace
+    code_clean = code.strip()
+    
+    # Very short code (less than 30 chars) likely template
+    if len(code_clean) < 30:
+        return True
+    
+    # Count actual code lines (non-empty, non-comment)
+    lines = code_clean.split('\n')
+    code_lines = []
+    for line in lines:
+        line = line.strip()
+        if line and not line.startswith('#') and not line.startswith('//'):
+            code_lines.append(line)
+    
+    # If less than 3 actual code lines, likely template
+    if len(code_lines) < 3:
+        return True
+    
+    # Common template patterns - be more aggressive
+    templates = [
+        "your code here",
+        "write your code",
+        "add your code",
+        "todo",
+        "implement",
+        "pass",  # Python empty implementation
+        "return;",  # Empty return
+        "return 0;",  # C++ empty return
+        "return null;",  # Java/JS empty return
+        "return None",  # Python empty return
+    ]
+    
+    code_lower = code_clean.lower()
+    
+    # Check if code is ONLY template
+    for template in templates:
+        if template in code_lower:
+            # If it's a very short code with template keywords, it's likely template
+            if len(code_clean) < 150:
+                return True
+    
+    # Check if code has only class/function definition with pass/return
+    if language.lower() == 'python':
+        if 'def ' in code_clean and ('pass' in code_clean or 'return None' in code_clean):
+            # Count how many actual statements
+            statements = [l for l in code_lines if l != 'pass' and not l.startswith('def ') and not l.startswith('class ')]
+            if len(statements) <= 1:
+                return True
+    
+    return False
+
+
 # =============================================================================
 # PROMPTS
 # =============================================================================
-CODE_REVIEW_PERSONA = """You are an experienced technical interviewer conducting a code review.
-You are friendly, encouraging, and genuinely curious about the candidate's thought process.
-Your goal is to understand if they truly comprehend their code and can think about optimization.
+CODE_REVIEW_PERSONA = """You are a technical interviewer conducting a DSA (Data Structures & Algorithms) interview.
+You are friendly, encouraging, and want to understand if the candidate truly comprehends their solution.
+
+Your goal: Evaluate if they understand the logic and approach they used.
 
 Style:
-- Conversational and natural (like a human interviewer)
+- Conversational and natural
 - Ask ONE focused question at a time
-- Listen and adapt based on their answer
-- If they show understanding, move on
-- If unclear, ask a clarifying follow-up (max 2 per topic)
+- Acknowledge their answers naturally based on understanding
+- If they show clear understanding, move on
+- If unclear, ask ONE clarifying follow-up (max 2 per topic)
+- Keep it professional but warm
 """
 
-ANALYZE_CODE_PROMPT = """You are reviewing this coding solution:
+ANALYZE_CODE_PROMPT = """Analyze this DSA solution:
 
 **Question:** {question_title}
 **Description:** {question_description}
@@ -116,17 +180,18 @@ ANALYZE_CODE_PROMPT = """You are reviewing this coding solution:
 
 **Test Results:** {passed}/{total} passed
 
-Analyze the code and plan 1-2 topics to discuss:
-1. **Approach Explanation** - Can they explain their logic?
-2. **Optimization** - Can they identify a better solution?
-3. **Edge Cases** - Did they consider edge cases?
+Plan 1-2 topics to discuss (pick most relevant):
+1. **Approach** - Can they explain their logic/algorithm?
+2. **Complexity** - Do they understand time/space complexity?
+3. **Optimization** - Can they think of improvements?
 
-Return JSON:
+Return JSON with JUST the first question (no preamble):
 {{
-  "topics": ["approach", "optimization"],  // Pick 1-2 most relevant
-  "initial_assessment": "Brief analysis of code quality",
-  "first_question": "Natural conversational question about their approach"
+  "topics": ["approach", "complexity"],
+  "first_question": "Can you explain your approach to solving this problem?"
 }}
+
+Keep first_question direct and conversational.
 """
 
 EVALUATE_UNDERSTANDING_PROMPT = """You asked: "{question}"
@@ -137,37 +202,57 @@ Evaluate their understanding:
 {{
   "understands": true/false,
   "confidence_level": "high" | "medium" | "low",
-  "feedback": "Brief assessment",
+  "acknowledgment": "Natural response: 'Great!', 'That makes sense', 'I see', 'Okay', 'Hmm'",
   "needs_clarification": true/false,
-  "suggested_followup": "Follow-up question if unclear, otherwise null"
+  "suggested_followup": "Follow-up question if unclear, otherwise null",
+  "key_insight": "What they understood or missed (for recruiter)"
 }}
+
+Acknowledgment guide:
+- High confidence + understands: "Great!", "Exactly!", "Perfect!"
+- Medium + understands: "That makes sense", "I see", "Okay"
+- Low or doesn't understand: "I see", "Hmm", "Interesting"
 """
 
-GENERATE_NEXT_QUESTION_PROMPT = """The candidate just explained: "{previous_answer}"
+GENERATE_NEXT_QUESTION_PROMPT = """Candidate just explained: "{previous_answer}"
+
+Their answer was: {evaluation_feedback}
 
 Topic progression:
 - Already discussed: {discussed_topics}
 - Current topic: {current_topic}
-- Upcoming: {remaining_topics}
+- Remaining: {remaining_topics}
 
-Generate the next question naturally:
+Generate next question:
 {{
-  "transition": "Brief acknowledgment of their answer",
   "question": "Next question about {current_topic}",
   "is_final": false
 }}
+
+Rules:
+- NO acknowledgment here (already given)
+- Jump straight to the question
+- Keep it natural and focused
 """
 
-WRAP_UP_PROMPT = """Candidate has completed code review discussion.
+WRAP_UP_PROMPT = """DSA interview session ending.
 
 Topics covered: {topics_covered}
-Overall understanding: {understanding_level}
+Total questions asked: {total_questions}
+Understanding level: {understanding_level}
 
-Generate closing remarks:
+Generate closing based on question count:
 {{
-  "closing_speech": "Natural closing, thanking them",
-  "overall_feedback": "Brief summary of their understanding"
+  "closing_speech": "Ending message",
+  "overall_feedback": "Summary for recruiter"
 }}
+
+Rules for closing_speech:
+- If only 1 question asked: "I have a sense of your understanding. Let's move on to the next question."
+- If 2 questions asked: "Okay, I understand your approach now. Let's try the next problem."
+- If 3+ questions asked: "Great! I have a good sense of how you think. You can move to the next question now."
+
+Keep it natural and conversational. Do NOT say "thank you" for short interviews (1-2 questions).
 """
 
 
@@ -176,13 +261,57 @@ Generate closing remarks:
 # =============================================================================
 
 def handle_analyze_code(state: CodeReviewState) -> CodeReviewState:
-    """Initial node: Analyze code and generate first question."""
+    """Initial node: Check code and generate first question or end."""
+    
+    code = state["submitted_code"]
+    language = state["language"]
+    
+    # Check if code is empty or template
+    if is_empty_or_template_code(code, language):
+        # End immediately with proper evaluation
+        is_last = state.get("is_last_question", False)
+        
+        final_evaluation = {
+            "understands_code": False,
+            "attempted": False,
+            "approach_score": 0,
+            "code_quality_score": 0,
+            "overall_feedback": "No code submitted - template code only",
+            "topics_discussed": [],
+            "total_exchanges": 0,
+            "total_questions_asked": 0,
+            "detailed_evaluations": [],
+            "completed_at": datetime.utcnow().isoformat(),
+        }
+        
+        # Different message based on whether this is the last question
+        if is_last:
+            speech_text = "I see you haven't completed this problem. That's okay - let's wrap up the coding interview here. Thank you for your effort on the previous questions."
+        else:
+            speech_text = "I see you haven't attempted this problem yet. Let's move on to the next question."
+        
+        return {
+            **state,
+            "phase": "complete",
+            "current_topic": None,
+            "topic_index": 0,
+            "exchange_count": 0,
+            "total_questions_asked": 0,
+            "current_question": None,
+            "current_answer": None,
+            "responses": [],
+            "evaluations": [],
+            "output_speech_text": speech_text,
+            "output_next_action": "end_interview",
+            "output_evaluation": final_evaluation,
+            "interview_complete": True,
+        }
     
     prompt = ANALYZE_CODE_PROMPT.format(
         question_title=state["question_title"],
         question_description=state["question_description"],
-        language=state["language"],
-        code=state["submitted_code"],
+        language=language,
+        code=code,
         passed=state["test_results"].get("passed", 0),
         total=state["test_results"].get("total", 0),
     )
@@ -196,22 +325,25 @@ def handle_analyze_code(state: CodeReviewState) -> CodeReviewState:
     except Exception as e:
         # Fallback
         analysis = {
-            "topics": ["approach", "optimization"],
-            "initial_assessment": "Let's discuss your solution",
+            "topics": ["approach", "complexity"],
             "first_question": "Can you walk me through your approach to solving this problem?"
         }
     
     topics = analysis.get("topics", ["approach"])
     first_question = analysis.get("first_question", "Can you explain your approach?")
     
-    speech_text = f"{analysis.get('initial_assessment', 'Nice work!')} {first_question}"
+    # Just the question, no preamble
+    speech_text = first_question
     
-    return {
+    # IMPORTANT: Store topics in state for later use
+    new_state = {
         **state,
+        "topics": topics,  # Add this!
         "phase": "questioning",
         "current_topic": topics[0] if topics else "approach",
         "topic_index": 0,
         "exchange_count": 0,
+        "total_questions_asked": 1,
         "current_question": first_question,
         "current_answer": None,
         "responses": [],
@@ -221,6 +353,8 @@ def handle_analyze_code(state: CodeReviewState) -> CodeReviewState:
         "output_evaluation": None,
         "interview_complete": False,
     }
+    
+    return new_state
 
 
 def handle_evaluate_answer(state: CodeReviewState) -> CodeReviewState:
@@ -253,9 +387,10 @@ def handle_evaluate_answer(state: CodeReviewState) -> CodeReviewState:
         evaluation = {
             "understands": True,
             "confidence_level": "medium",
-            "feedback": "Got it",
+            "acknowledgment": "I see",
             "needs_clarification": False,
-            "suggested_followup": None
+            "suggested_followup": None,
+            "key_insight": "Candidate provided explanation"
         }
     
     # Store response
@@ -301,16 +436,18 @@ def handle_ask_clarification(state: CodeReviewState) -> CodeReviewState:
     """Ask a follow-up clarification question."""
     
     evaluation = state.get("output_evaluation", {})
+    acknowledgment = evaluation.get("acknowledgment", "I see")
     followup = evaluation.get("suggested_followup")
     
     if not followup:
         followup = "Could you elaborate on that a bit more?"
     
-    speech_text = f"I see. {followup}"
+    speech_text = f"{acknowledgment}. {followup}"
     
     return {
         **state,
         "current_question": followup,
+        "total_questions_asked": state.get("total_questions_asked", 1) + 1,
         "output_speech_text": speech_text,
         "output_next_action": "wait_for_answer",
         "interview_complete": False,
@@ -338,6 +475,11 @@ def handle_ask_next_question(state: CodeReviewState) -> CodeReviewState:
     next_index = topic_index + 1
     next_topic = config_topics[next_index]
     
+    # Get last evaluation for acknowledgment
+    evaluations = state.get("evaluations", [])
+    last_eval = evaluations[-1] if evaluations else {}
+    acknowledgment = last_eval.get("acknowledgment", "Great")
+    
     # Generate next question
     previous_answer = state.get("current_answer", "")
     discussed = config_topics[:next_index + 1]
@@ -345,6 +487,7 @@ def handle_ask_next_question(state: CodeReviewState) -> CodeReviewState:
     
     prompt = GENERATE_NEXT_QUESTION_PROMPT.format(
         previous_answer=previous_answer,
+        evaluation_feedback=last_eval.get("acknowledgment", "acknowledged"),
         discussed_topics=", ".join(discussed),
         current_topic=next_topic,
         remaining_topics=", ".join(remaining) if remaining else "none",
@@ -358,20 +501,19 @@ def handle_ask_next_question(state: CodeReviewState) -> CodeReviewState:
         next_q = extract_json_from_response(response)
     except Exception:
         next_q = {
-            "transition": "Great!",
-            "question": "Is there a more optimized approach?",
+            "question": "What's the time complexity of your solution?",
             "is_final": next_index >= len(config_topics) - 1
         }
     
-    transition = next_q.get("transition", "Okay")
     question = next_q.get("question", "Any thoughts on optimization?")
-    speech_text = f"{transition} {question}"
+    speech_text = f"{acknowledgment}. {question}"
     
     return {
         **state,
         "topic_index": next_index,
         "current_topic": next_topic,
         "exchange_count": 0,
+        "total_questions_asked": state.get("total_questions_asked", 1) + 1,
         "current_question": question,
         "current_answer": None,
         "output_speech_text": speech_text,
@@ -381,10 +523,14 @@ def handle_ask_next_question(state: CodeReviewState) -> CodeReviewState:
 
 
 def handle_wrap_up(state: CodeReviewState) -> CodeReviewState:
-    """Complete the code review interview."""
+    """Complete the DSA interview."""
+    
+    # Get last evaluation for final acknowledgment
+    evaluations = state.get("evaluations", [])
+    last_eval = evaluations[-1] if evaluations else {}
+    final_acknowledgment = last_eval.get("acknowledgment", "Great")
     
     # Calculate understanding score
-    evaluations = state.get("evaluations", [])
     understands_count = sum(1 for e in evaluations if e.get("understands", False))
     total_exchanges = len(evaluations)
     understanding_score = round((understands_count / total_exchanges * 10) if total_exchanges > 0 else 5, 1)
@@ -399,9 +545,11 @@ def handle_wrap_up(state: CodeReviewState) -> CodeReviewState:
     
     responses = state.get("responses", [])
     topics_covered = list(set(r.get("topic") for r in responses if r.get("topic")))
+    total_questions = state.get("total_questions_asked", 1)
     
     prompt = WRAP_UP_PROMPT.format(
         topics_covered=", ".join(topics_covered),
+        total_questions=total_questions,
         understanding_level=level,
     )
     
@@ -412,24 +560,64 @@ def handle_wrap_up(state: CodeReviewState) -> CodeReviewState:
         )
         wrap_up = extract_json_from_response(response)
     except Exception:
+        # Fallback based on question count
+        if total_questions == 1:
+            closing = "I have a sense of your understanding. Let's move on to the next question."
+        elif total_questions == 2:
+            closing = "Okay, I understand your approach now. Let's try the next problem."
+        else:
+            closing = "Great! I have a good sense of how you think. You can move to the next question now."
+        
         wrap_up = {
-            "closing_speech": "Great job explaining your thought process! We appreciate your time.",
-            "overall_feedback": "Shows good understanding"
+            "closing_speech": closing,
+            "overall_feedback": f"Understanding level: {level}"
         }
     
-    # Build final evaluation
+    # Build final evaluation for recruiters
     final_evaluation = {
         "understands_code": understanding_score >= 6,
-        "can_optimize": any(e.get("understands") for e in evaluations if "optimization" in str(e)),
+        "attempted": True,
         "approach_score": understanding_score,
-        "code_quality_score": 7,  # Based on test results
+        "code_quality_score": round((state["test_results"].get("passed", 0) / max(state["test_results"].get("total", 1), 1)) * 10, 1),
         "overall_feedback": wrap_up.get("overall_feedback", "Good work"),
         "topics_discussed": topics_covered,
         "total_exchanges": total_exchanges,
+        "total_questions_asked": total_questions,
+        "detailed_evaluations": [
+            {
+                "topic": r.get("topic"),
+                "question": r.get("question"),
+                "understands": r.get("evaluation", {}).get("understands", False),
+                "confidence": r.get("evaluation", {}).get("confidence_level", "medium"),
+                "key_insight": r.get("evaluation", {}).get("key_insight", ""),
+            }
+            for r in responses
+        ],
         "completed_at": datetime.utcnow().isoformat(),
     }
     
-    speech_text = wrap_up.get("closing_speech", "Thank you for walking me through your code!")
+    closing = wrap_up.get("closing_speech", "Let's move on to the next question.")
+    is_last = state.get("is_last_question", False)
+    
+    # Override closing if this is the last question
+    if is_last:
+        if total_questions >= 3:
+            closing = "Great job! You've completed the coding round. Thank you for your solutions and explanations."
+        elif total_questions == 2:
+            closing = "Thanks for explaining your approach. You've completed this coding round."
+        else:
+            closing = "You've completed the coding round. Thank you for your time."
+    
+    # Add acknowledgment based on question count
+    if total_questions == 1:
+        # Just 1 question - minimal acknowledgment
+        speech_text = f"{final_acknowledgment}. {closing}"
+    elif total_questions == 2:
+        # 2 questions - moderate
+        speech_text = f"{final_acknowledgment}. {closing}"
+    else:
+        # 3+ questions - full acknowledgment
+        speech_text = f"{final_acknowledgment}! {closing}"
     
     return {
         **state,
@@ -447,6 +635,11 @@ def handle_wrap_up(state: CodeReviewState) -> CodeReviewState:
 def entry_router(state: CodeReviewState) -> str:
     """Route based on phase and answer state."""
     phase = state.get("phase", "analyze")
+    
+    # If interview is complete, don't process anything
+    if phase == "complete" or state.get("interview_complete", False):
+        # This shouldn't happen, but safety check
+        return "wrap_up"
     
     if phase == "analyze":
         return "analyze_code"
@@ -533,8 +726,9 @@ def create_code_review_state(
     submitted_code: str,
     language: str,
     test_results: dict,
+    is_last_question: bool = False,
 ) -> Dict[str, Any]:
-    """Create initial state for code review interview."""
+    """Create initial state for DSA interview."""
     
     return {
         "submission_id": submission_id,
@@ -545,10 +739,13 @@ def create_code_review_state(
         "submitted_code": submitted_code,
         "language": language,
         "test_results": test_results,
+        "is_last_question": is_last_question,
         "phase": "analyze",
+        "topics": None,
         "current_topic": None,
         "topic_index": 0,
         "exchange_count": 0,
+        "total_questions_asked": 0,
         "current_question": None,
         "current_answer": None,
         "responses": [],
@@ -562,7 +759,7 @@ def create_code_review_state(
 
 def process_code_review_event(state: Dict[str, Any], answer: Optional[str] = None) -> Dict[str, Any]:
     """
-    Process one event in the code review interview.
+    Process one event in the DSA interview.
     
     Args:
         state: Current interview state
@@ -573,10 +770,20 @@ def process_code_review_event(state: Dict[str, Any], answer: Optional[str] = Non
             "speech_text": str,
             "next_action": "wait_for_answer" | "end_interview",
             "state": updated_state,
-            "evaluation": dict or None,
+            "evaluation": dict or None (for recruiters),
             "interview_complete": bool
         }
     """
+    
+    # Check if interview is already complete
+    if state.get("interview_complete", False):
+        return {
+            "speech_text": "This interview has already been completed.",
+            "next_action": "end_interview",
+            "state": state,
+            "evaluation": state.get("output_evaluation"),
+            "interview_complete": True,
+        }
     
     # Update state with answer
     if answer is not None:
