@@ -287,9 +287,9 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                 <div key={step} className="flex items-center">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all ${
                     currentStep === step 
-                      ? "bg-teal-500 text-black shadow-lg shadow-teal-500/30" 
+                      ? "bg-teal-600 text-white" 
                       : idx < ["basic", "description", "setup", "finalize"].indexOf(currentStep)
-                      ? "bg-teal-500/20 text-teal-700"
+                      ? "bg-teal-100 text-teal-700"
                       : "bg-gray-100 text-gray-400"
                   }`}>
                     {idx + 1}
@@ -437,7 +437,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                 <button
                   onClick={handleGenerateDescription}
                   disabled={aiGeneratingDesc}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 text-black text-sm font-semibold hover:bg-teal-600 transition-all shadow-lg shadow-teal-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {aiGeneratingDesc ? (
                     <>
@@ -478,7 +478,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                 <button
                   onClick={handleGenerateSetup}
                   disabled={aiGeneratingSetup}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-500 text-black text-base font-semibold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 text-white text-base font-semibold hover:bg-teal-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {aiGeneratingSetup ? (
                     <>
@@ -528,7 +528,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                       />
                       <button
                         onClick={addDomain}
-                        className="px-4 py-2.5 rounded-lg bg-teal-500 text-black hover:bg-teal-600 transition-colors shadow-sm"
+                        className="px-4 py-2.5 rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition-colors shadow-sm"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -567,7 +567,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                       />
                       <button
                         onClick={addCoreSkill}
-                        className="px-4 py-2.5 rounded-lg bg-teal-500 text-black hover:bg-teal-600 transition-colors shadow-sm"
+                        className="px-4 py-2.5 rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition-colors shadow-sm"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -606,7 +606,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                       />
                       <button
                         onClick={addOptionalSkill}
-                        className="px-4 py-2.5 rounded-lg bg-teal-500 text-black hover:bg-teal-600 transition-colors shadow-sm"
+                        className="px-4 py-2.5 rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition-colors shadow-sm"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -755,7 +755,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                 <button
                   onClick={handleCreateDraft}
                   disabled={loading}
-                  className="px-8 py-3 rounded-xl bg-teal-500 text-black font-semibold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base"
+                  className="px-8 py-3 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base"
                 >
                   {loading ? (
                     <>
@@ -771,7 +771,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
               {currentStep === "description" && (
                 <button 
                   onClick={handleNextToSetup} 
-                  className="px-8 py-3 rounded-xl bg-teal-500 text-black font-semibold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 text-base"
+                  className="px-8 py-3 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700 transition-all text-base"
                 >
                   Next: Interview Setup →
                 </button>
@@ -780,7 +780,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
               {currentStep === "setup" && (
                 <button 
                   onClick={handleNextToFinalize} 
-                  className="px-8 py-3 rounded-xl bg-teal-500 text-black font-semibold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 text-base"
+                  className="px-8 py-3 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700 transition-all text-base"
                 >
                   Next: Review →
                 </button>
@@ -790,7 +790,7 @@ export function CreateJobModal({ isOpen, onClose, onJobCreated }: CreateJobModal
                 <button
                   onClick={handleFinalizeJob}
                   disabled={finalizing}
-                  className="px-8 py-3 rounded-xl bg-teal-500 text-black font-bold hover:bg-teal-600 transition-all shadow-xl shadow-teal-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base"
+                  className="px-8 py-3 rounded-xl bg-teal-600 text-white font-bold hover:bg-teal-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base"
                 >
                   {finalizing ? (
                     <>

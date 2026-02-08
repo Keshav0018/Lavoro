@@ -268,7 +268,7 @@ export default function Signup() {
                   loading
                     ? "bg-teal-400 cursor-not-allowed"
                     : "bg-teal-600 hover:bg-teal-700"
-                } text-black`}
+                } text-white`}
               >
                 {loading ? (
                   <>
