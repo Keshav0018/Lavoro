@@ -92,6 +92,7 @@ export const candidateSignup = async (data: CandidateSignupData): Promise<Candid
   if (response.data.access_token) {
     localStorage.setItem('token', response.data.access_token);
     localStorage.setItem('role', 'candidate');
+    localStorage.setItem('userName', data.name || '');
   }
 
   return response.data;

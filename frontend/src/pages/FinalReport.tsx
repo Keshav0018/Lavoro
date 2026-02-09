@@ -137,18 +137,33 @@ function CandidateCard({ candidate, hasDsa, jobId, jobTitle }: { candidate: Cand
     if (!inviteDate || !inviteTime) return;
     setSending(true);
     setSendError(null);
+    
+    const invitePayload = {
+      candidate_id: candidate.candidate_id,
+      job_id: jobId,
+      interview_date: inviteDate,
+      interview_time: inviteTime,
+      message: inviteMessage || undefined,
+    };
+    
+    console.log("📧 [SendInvite] Attempting to send invite with payload:", invitePayload);
+    
     try {
-      await sendInterviewInvite({
-        candidate_id: candidate.candidate_id,
-        job_id: jobId,
-        interview_date: inviteDate,
-        interview_time: inviteTime,
-        message: inviteMessage || undefined,
-      });
+      const response = await sendInterviewInvite(invitePayload);
+      console.log("✅ [SendInvite] Successfully sent invite:", response);
       setSent(true);
       setShowInvite(false);
-    } catch {
-      setSendError("Failed to send invite. Please try again.");
+    } catch (error: any) {
+      console.error("❌ [SendInvite] Failed to send invite");
+      console.error("   └─ Error:", error);
+      console.error("   └─ Error Message:", error?.message);
+      console.error("   └─ Error Response:", error?.response);
+      console.error("   └─ Error Response Data:", error?.response?.data);
+      console.error("   └─ Error Response Status:", error?.response?.status);
+      console.error("   └─ Payload was:", invitePayload);
+      
+      const errorMessage = error?.response?.data?.detail || error?.message || "Failed to send invite. Please try again.";
+      setSendError(errorMessage);
     } finally {
       setSending(false);
     }

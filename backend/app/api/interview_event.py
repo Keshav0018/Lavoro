@@ -57,6 +57,8 @@ async def receive_event(
         with open(file_disk_path, "wb") as buffer:
             buffer.write(await image.read())
 
+            
+
     # -------- Store event ----------
     event = InterviewEvent(
         interview_id=interview_id,
@@ -65,6 +67,7 @@ async def receive_event(
         risk_added=risk_added,
         image_path=image_url  # store URL, not disk path
     )
+
 
     print(f"📥 [EVENT] {event_type.upper()}")
     print(f"   └─ Interview: {interview_id}")
