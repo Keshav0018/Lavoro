@@ -10,7 +10,7 @@ load_dotenv()
 
 # Get SendGrid API key from environment
 SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
-MAIL_FROM = os.getenv("MAIL_FROM", "keshavchandak018@gmail.com")
+MAIL_FROM = os.getenv("MAIL_FROM", "laxmichandak316@gmail.com")
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "LAVORO")
 
 
