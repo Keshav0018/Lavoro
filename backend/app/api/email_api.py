@@ -99,12 +99,30 @@ async def send_interview_invite(
     """
 
     try:
+        print(f"\n{'='*60}")
+        print(f"[EMAIL] Sending interview invite...")
+        print(f"[EMAIL] To: {candidate.email} ({candidate.name})")
+        print(f"[EMAIL] Subject: Interview Invitation — {job.title} at {recruiter.company_name}")
+        print(f"[EMAIL] Interview Date: {payload.interview_date} at {payload.interview_time}")
+        print(f"{'='*60}")
+
         await EmailService.send_email(
             recipient_email=candidate.email,
             subject=f"Interview Invitation — {job.title} at {recruiter.company_name}",
             body=html_body,
         )
+
+        print(f"[EMAIL] ✅ Email sent successfully to {candidate.email}")
+        print(f"{'='*60}\n")
     except Exception as e:
+        import traceback
+        print(f"\n{'='*60}")
+        print(f"[EMAIL] ❌ Failed to send email to {candidate.email}")
+        print(f"[EMAIL] Error Type: {type(e).__name__}")
+        print(f"[EMAIL] Error Message: {str(e)}")
+        print(f"[EMAIL] Full Traceback:")
+        traceback.print_exc()
+        print(f"{'='*60}\n")
         raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
 
     return {

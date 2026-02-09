@@ -281,10 +281,16 @@ export default function CodingRound() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const codingVideoRef = useRef<HTMLVideoElement | null>(null);
+  const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
   // ═══════════════════════════════════════════════════════════════════════════════
   // PROCTORING REFS
   // ═══════════════════════════════════════════════════════════════════════════════
+
+  // Auto-scroll transcript to bottom
+  useEffect(() => {
+    transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [aiTranscript, currentTranscript]);
 
   // Tab/Window visibility refs
   const tabHiddenStartRef = useRef<number | null>(null);
@@ -1562,35 +1568,55 @@ fn main() {
               </div>
             </div>
 
-            {/* Transcript - Only show when there's conversation */}
+            {/* Transcript */}
             {aiTranscript.length > 0 && (
-              <div className="bg-gray-50 rounded-lg p-3 mb-4 max-h-48 overflow-y-auto space-y-2">
+              <div className="bg-gradient-to-b from-gray-50 to-gray-100/80 rounded-xl p-3 mb-4 max-h-56 overflow-y-auto space-y-3 scroll-smooth border border-gray-200/60">
                 {aiTranscript.map((entry, idx) => (
                   <div
                     key={idx}
-                    className={`flex ${entry.speaker === "ai" ? "justify-start" : "justify-end"}`}
+                    className={`flex items-end gap-2 ${entry.speaker === "ai" ? "justify-start" : "justify-end"}`}
                   >
+                    {entry.speaker === "ai" && (
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <Volume2 className="w-3 h-3 text-white" />
+                      </div>
+                    )}
                     <div
-                      className={`max-w-[85%] rounded-lg px-3 py-2 text-xs ${entry.speaker === "ai"
-                        ? "bg-teal-100 text-blue-900"
-                        : "bg-teal-100 text-teal-900"
-                        }`}
+                      className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-sm ${
+                        entry.speaker === "ai"
+                          ? "bg-white text-gray-800 border border-gray-200/80 rounded-bl-md"
+                          : "bg-gradient-to-br from-teal-500 to-teal-600 text-white rounded-br-md"
+                      }`}
                     >
-                      <p className="font-semibold mb-0.5">
-                        {entry.speaker === "ai" ? "AI" : "You"}
+                      <p className={`font-semibold text-[10px] uppercase tracking-wider mb-1 ${
+                        entry.speaker === "ai" ? "text-teal-600" : "text-teal-100"
+                      }`}>
+                        {entry.speaker === "ai" ? "AI Reviewer" : "You"}
                       </p>
                       <p>{entry.text}</p>
                     </div>
+                    {entry.speaker === "candidate" && (
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gray-600 to-gray-800 flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <Mic className="w-3 h-3 text-white" />
+                      </div>
+                    )}
                   </div>
                 ))}
                 {isListening && currentTranscript && (
-                  <div className="flex justify-end">
-                    <div className="max-w-[85%] rounded-lg px-3 py-2 bg-teal-50 text-teal-700 border border-teal-200 text-xs">
-                      <p className="font-semibold mb-0.5">You (speaking...)</p>
+                  <div className="flex items-end gap-2 justify-end">
+                    <div className="max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2.5 bg-teal-50 text-teal-800 border border-teal-200 text-xs leading-relaxed shadow-sm">
+                      <p className="font-semibold text-[10px] uppercase tracking-wider mb-1 text-teal-500 flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                        Speaking...
+                      </p>
                       <p className="italic">{currentTranscript}</p>
+                    </div>
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center flex-shrink-0 shadow-sm animate-pulse">
+                      <Mic className="w-3 h-3 text-white" />
                     </div>
                   </div>
                 )}
+                <div ref={transcriptEndRef} />
               </div>
             )}
 

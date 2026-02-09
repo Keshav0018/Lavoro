@@ -177,7 +177,7 @@ export default function MapProjects() {
           </p>
           <button
             onClick={handleFinish}
-            className="w-full py-3 bg-gradient-to-r from-teal-500 to-teal-600 text-black rounded-xl font-semibold hover:from-teal-600 hover:to-teal-700 transition-all shadow-lg flex items-center justify-center gap-2"
+            className="w-full py-3 bg-gradient-to-r from-teal-500 to-teal-600 text-white rounded-xl font-semibold hover:from-teal-600 hover:to-teal-700 transition-all shadow-lg flex items-center justify-center gap-2"
           >
             View My Applications
             <ArrowRight className="w-5 h-5" />
@@ -225,7 +225,7 @@ export default function MapProjects() {
           
           <button
             onClick={handleFinish}
-            className="w-full py-3 bg-gradient-to-r from-teal-500 to-teal-600 text-black rounded-xl font-semibold hover:from-teal-600 hover:to-teal-700 transition-all shadow-lg flex items-center justify-center gap-2"
+            className="w-full py-3 bg-gradient-to-r from-teal-500 to-teal-600 text-white rounded-xl font-semibold hover:from-teal-600 hover:to-teal-700 transition-all shadow-lg flex items-center justify-center gap-2"
           >
             View My Applications
             <ArrowRight className="w-5 h-5" />
@@ -334,10 +334,10 @@ export default function MapProjects() {
               <button
                 onClick={handleMapRepo}
                 disabled={!selectedRepo || isMapping}
-                className={`flex-1 py-3 rounded-xl font-semibold text-black transition-all flex items-center justify-center gap-2 ${
+                className={`flex-1 py-3 rounded-xl font-semibold text-white transition-all flex items-center justify-center gap-2 ${
                   !selectedRepo || isMapping
                     ? "bg-teal-300 cursor-not-allowed"
-                    : "bg-teal-500 hover:bg-teal-600 shadow-lg shadow-teal-500/20"
+                    : "bg-teal-600 hover:bg-teal-700 shadow-lg shadow-teal-500/20"
                 }`}
               >
                 {isMapping ? (
