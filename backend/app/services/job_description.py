@@ -44,23 +44,26 @@ def generate_job_description(
     # ---------------- Prompt building ----------------
     if existing_description and existing_description.strip():
         user_prompt = f"""
-A recruiter has written an initial job description draft below.
+**JOB TITLE: {title}** (This is the PRIMARY role - the description MUST be specifically about this title)
 
-Existing description:
+A recruiter has written an initial job description draft below. Your job is to BUILD UPON it, not replace it.
+
+Recruiter's existing description:
 \"\"\"
 {existing_description}
 \"\"\"
 
 Your task:
-- Improve clarity, tone, and structure
-- Preserve the recruiter’s original intent and meaning
-- ADD missing role details such as responsibilities and expectations
-- Expand the description using the job context where appropriate
-- Do NOT simply paraphrase the existing text
-- Do NOT contradict or remove the recruiter’s key points
+- The job title "{title}" is the MOST IMPORTANT context - tailor everything to this specific role
+- BUILD UPON the existing description - do NOT discard or ignore the recruiter's words
+- Keep the recruiter's original content and intent as the foundation
+- Add relevant responsibilities and expectations specific to a "{title}" role
+- Improve clarity, tone, and structure while preserving the original message
+- Expand with job context where it adds value
+- Do NOT contradict or remove the recruiter's key points
 
 Job context:
-- Title: {title}
+- Title: {title} (PRIMARY - must be the focus)
 - Level: {role_level}
 - Experience: {experience_text}
 - Company: {company_name}
@@ -73,17 +76,19 @@ Rules (STRICT):
 - Write in 1-2 SHORT, impactful paragraphs only
 - Do NOT use bullet points or numbered lists
 - Be concise and direct - avoid repetition and fluff
-- Focus on key responsibilities and what makes the role interesting
+- Focus on key responsibilities specific to "{title}"
 - Avoid corporate jargon and generic statements
 - Maximum 150 words total
 - Output ONLY the improved job description text
 """
     else:
         user_prompt = f"""
-Write a professional job description using the details below.
+Write a professional job description for a **{title}** position.
+
+The title "{title}" is the PRIMARY focus - make sure the description is specifically tailored for this role.
 
 Job context:
-- Title: {title}
+- Title: {title} (PRIMARY - must be the focus)
 - Level: {role_level}
 - Experience: {experience_text}
 - Company: {company_name}
@@ -96,7 +101,7 @@ Rules (STRICT):
 - Write in 1-2 SHORT, impactful paragraphs only
 - Do NOT use bullet points or numbered lists
 - Be concise and direct - avoid repetition and fluff
-- Focus on key responsibilities and what makes the role interesting
+- Focus on key responsibilities specific to "{title}"
 - Avoid corporate jargon and generic statements
 - Maximum 150 words total
 - Output ONLY the job description text
