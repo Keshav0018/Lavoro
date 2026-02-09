@@ -1,8 +1,11 @@
 import axios from 'axios';
 
+// Base URL from environment variable
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://cocode-kpe8.onrender.com';
+
 // Base API configuration
 const api = axios.create({
-  baseURL: 'https://cocode-kpe8.onrender.com',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },

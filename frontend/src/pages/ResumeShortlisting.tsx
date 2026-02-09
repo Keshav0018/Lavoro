@@ -31,7 +31,8 @@ import {
   ApplicationStageJob, 
   ShortlistedResume,
   ShortlistingResponse,
-  reviewCandidate
+  reviewCandidate,
+  API_BASE_URL,
 } from "@/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -1150,7 +1151,7 @@ const ResumeShortlisting = () => {
               {selectedCandidate.resume_url && (
                 <section className="pb-4">
                   <a
-                    href={`http://127.0.0.1:8000/${selectedCandidate.resume_url}`}
+                    href={`${API_BASE_URL}/${selectedCandidate.resume_url}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 w-full py-3.5 px-4 bg-teal-600 text-white rounded-md font-medium hover:bg-teal-700 transition-all"

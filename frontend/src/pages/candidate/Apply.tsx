@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Rocket, Upload, X, FileText, CheckCircle, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { API_BASE_URL } from "@/api";
 
 // Mock job data (replace with API call later)
 const mockJob = {
@@ -83,7 +84,7 @@ export default function Apply() {
       // Get auth token
       const token = localStorage.getItem("access_token");
       
-      const response = await fetch("http://localhost:8000/candidates/apply", {
+      const response = await fetch(`${API_BASE_URL}/candidates/apply`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`,

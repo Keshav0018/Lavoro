@@ -4,7 +4,7 @@ import {
   Mic, MicOff, Video, VideoOff, AlertCircle, CheckCircle2, Loader2,
   ArrowRight, RefreshCw, Square, LogOut, Volume2
 } from "lucide-react";
-import { startAIInterview, submitInterviewAnswer, textToSpeech, exitInterview, InterviewStartResponse, InterviewAnswerResponse } from "@/api";
+import { startAIInterview, submitInterviewAnswer, textToSpeech, exitInterview, InterviewStartResponse, InterviewAnswerResponse, API_BASE_URL } from "@/api";
 import { FaceDetector, FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -720,7 +720,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
         formData.append("risk_added", riskMap[riskLevel]);
         formData.append("metadata", JSON.stringify(metadata));
         
-        const response = await fetch("http://127.0.0.1:8000/interview/event", {
+        const response = await fetch(`${API_BASE_URL}/interview/event`, {
           method: "POST",
           body: formData,
           headers: {
@@ -997,7 +997,7 @@ function InterviewRoom({ interviewData, onComplete, onEnd }: InterviewRoomProps)
           formData.append("metadata", JSON.stringify({ head_yaw: extraData.yaw.toFixed(1) }));
         }
         
-        const response = await fetch("http://127.0.0.1:8000/interview/event", {
+        const response = await fetch(`${API_BASE_URL}/interview/event`, {
           method: "POST",
           body: formData,
           headers: {

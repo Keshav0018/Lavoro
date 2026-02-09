@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Editor from "@monaco-editor/react";
 import { Loader2, Play, RefreshCw, Terminal, ChevronDown, CheckCircle2, XCircle } from "lucide-react";
+import { API_BASE_URL } from "@/api";
 
 const LANGUAGES = [
   { id: "python", name: "Python", version: "3.10", editorId: "python" },
@@ -212,7 +213,7 @@ export default function CodingTab() {
     try {
       setIsLoadingQuestion(true);
       setTestResults(null);
-      const response = await fetch("http://localhost:8000/coding/question/random");
+      const response = await fetch(`${API_BASE_URL}/coding/question/random`);
       const data = await response.json();
       setQuestion(data);
       
@@ -244,7 +245,7 @@ export default function CodingTab() {
     setOutput("Running code...\n");
     
     try {
-      const response = await fetch("http://localhost:8000/coding/code/execute", {
+      const response = await fetch(`${API_BASE_URL}/coding/code/execute`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -296,7 +297,7 @@ export default function CodingTab() {
     setOutput("Running tests...\n");
     
     try {
-      const response = await fetch("http://localhost:8000/coding/code/test", {
+      const response = await fetch(`${API_BASE_URL}/coding/code/test`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

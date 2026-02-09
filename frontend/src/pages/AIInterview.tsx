@@ -42,6 +42,7 @@ import {
   InterviewResultDetail,
   getSecurityReportDetail,
   SecurityReportDetail,
+  API_BASE_URL,
 } from "@/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -935,13 +936,13 @@ const AIInterview = () => {
                             </div>
                             {event.image_url && (
                               <a 
-                                href={`http://127.0.0.1:8000${event.image_url}`}
+                                href={`${API_BASE_URL}${event.image_url}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="flex-shrink-0 w-16 h-12 bg-white rounded overflow-hidden border border-gray-200 hover:border-teal-400 transition-colors"
                               >
                                 <img 
-                                  src={`http://127.0.0.1:8000${event.image_url}`}
+                                  src={`${API_BASE_URL}${event.image_url}`}
                                   alt={`${event.event_type} capture`}
                                   className="w-full h-full object-cover"
                                 />

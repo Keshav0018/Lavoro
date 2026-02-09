@@ -17,6 +17,7 @@ import {
   CodeSubmissionResult,
   CodeReviewStartResponse,
   CodeReviewAnswerResponse,
+  API_BASE_URL,
 } from "@/api";
 import { useToast } from "@/hooks/use-toast";
 import { FaceDetector, FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
@@ -576,7 +577,7 @@ fn main() {
           formData.append("image", imageBlob, `${eventType}_${Date.now()}.jpg`);
         }
 
-        const response = await fetch("http://127.0.0.1:8000/interview/event", {
+        const response = await fetch(`${API_BASE_URL}/interview/event`, {
           method: "POST",
           body: formData,
           headers: {
@@ -750,7 +751,7 @@ fn main() {
           formData.append("metadata", JSON.stringify({ head_yaw: extraData.yaw.toFixed(1) }));
         }
 
-        const response = await fetch("http://127.0.0.1:8000/interview/event", {
+        const response = await fetch(`${API_BASE_URL}/interview/event`, {
           method: "POST",
           body: formData,
           headers: {
@@ -898,7 +899,7 @@ fn main() {
         formData.append("risk_added", "0.05");
         formData.append("metadata", JSON.stringify({ blocked: false }));
 
-        await fetch("http://127.0.0.1:8000/interview/event", {
+        await fetch(`${API_BASE_URL}/interview/event`, {
           method: "POST",
           body: formData,
           headers: {
