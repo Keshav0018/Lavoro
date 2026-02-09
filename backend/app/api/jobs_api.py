@@ -221,12 +221,14 @@ def generate_ai_description(
     current=Depends(get_current_user),
 ):
     job = db.query(Job).filter(Job.id == job_id).first()
-
+    
     if not job:
         raise HTTPException(status_code=404)
 
     if job.recruiter_id != current["user"].id:
         raise HTTPException(status_code=403)
+
+    print(job.title)
 
     description = generate_job_description(
         title=job.title,
@@ -236,6 +238,7 @@ def generate_ai_description(
         company_name=current["user"].company_name,
         existing_description=job.description
     )
+    print(description)
 
     return {
         "description": description,
