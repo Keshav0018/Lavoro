@@ -21,7 +21,7 @@ def _get_llm(api_key: str, high_tokens: bool = False) -> ChatGroq:
     """Create a ChatGroq instance with the given API key."""
     return ChatGroq(
         api_key=api_key,
-        model="llama-3.3-70b-versatile",
+        model=settings.GROQ_MODEL,
         temperature=0.3,
         max_tokens=8192 if high_tokens else 4096,
     )

@@ -15,6 +15,9 @@ class Settings:
     # Primary: GROQ_API_KEY, then fallbacks: GROQ_API_KEY_1 through GROQ_API_KEY_4
     GROQ_API_KEYS: list[str] = []
 
+    # ---- Groq model (llama-3.3-70b-versatile was retired by Groq) ----
+    GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+
     def __init__(self):
         keys = []
 
